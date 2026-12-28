@@ -22,7 +22,8 @@ h1{font-size:38px}#status{font-size:22px}
 form{display:grid;gap:10px}
 fieldset{border:0;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 fieldset[hidden],#duo[hidden]{display:none}
-#opp{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}#opp label{grid-column:span 2}#opp label:nth-of-type(n+4){grid-column:span 3}
+#opp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+#net{background:var(--case);color:#fff;border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#net p,#net-url,#kick{grid-column:1/-1;margin:0}#net p a{color:var(--hot)}#net-url{width:100%;height:44px;border:0;border-radius:8px;padding:0 10px;background:#ffffff22;color:#fff;font:inherit;font-size:16px;text-overflow:ellipsis}
 #duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#duo label,#duo label:has(:checked){display:block;background:none;color:var(--soft);font-size:14px;font-weight:400}
 #duo select{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}#duo button{grid-column:1/-1}
 legend{font-size:14px;color:var(--soft);padding:0 0 4px}
@@ -73,7 +74,7 @@ label:has(:focus-visible),button:focus-visible{outline:3px solid var(--hot);outl
 svg{fill:var(--f);stroke:var(--l);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 #log{display:grid;gap:10px;align-content:start}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.acts button,dialog button,#summon,#pause{min-height:44px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.acts button,dialog button,#summon,#pause,#net button{min-height:44px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .acts button:hover{background:var(--hot);color:#2b0b1a}.acts button:disabled{opacity:.5;pointer-events:none}
 #giant{background:var(--case);color:#fff;border-radius:8px;padding:10px 12px;display:grid;gap:8px}
 #giant p{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:15px}#giant p b{font-weight:600}
@@ -128,7 +129,8 @@ header{grid-area:h;display:grid;gap:8px;justify-items:start}h1{font-size:48px}fo
 <header><h1>변형 체스</h1><p id="status" role="status"></p><p id="why"></p><button id="again" type="button" hidden>재대결</button></header>
 <form id="opts">
 <fieldset id="opp"><legend>상대</legend>
-<label><input type="radio" name="mode" id="m-easy" value="easy">AI 쉬움</label><label><input type="radio" name="mode" id="m-mid" value="mid">AI 보통</label><label><input type="radio" name="mode" id="m-hard" value="hard">AI 어려움</label><label><input type="radio" name="mode" id="m-friend" value="friend">친구</label><label><input type="radio" name="mode" id="m-watch" value="watch">AI끼리</label></fieldset>
+<label><input type="radio" name="mode" id="m-easy" value="easy">AI 쉬움</label><label><input type="radio" name="mode" id="m-mid" value="mid">AI 보통</label><label><input type="radio" name="mode" id="m-hard" value="hard">AI 어려움</label><label><input type="radio" name="mode" id="m-friend" value="friend">친구</label><label><input type="radio" name="mode" id="m-net" value="net">온라인</label><label><input type="radio" name="mode" id="m-watch" value="watch">AI끼리</label></fieldset>
+<section id="net" aria-label="온라인 방" hidden><p id="net-info" role="status"></p><input id="net-url" readonly aria-label="방 링크"><button id="link" type="button">링크 보내기</button><button id="leave" type="button">방 나가기</button><button id="kick" type="button" hidden>나간 자리 비우기</button></section>
 <fieldset id="col"><legend>내 말</legend>
 <label><input type="radio" name="me" id="c-w" value="1">백 (먼저)</label><label><input type="radio" name="me" id="c-b" value="-1">흑</label></fieldset>
 <fieldset id="col4"><legend>내 말</legend><label><input type="radio" name="seat" id="s-0" value="0">백</label><label><input type="radio" name="seat" id="s-1" value="1">초록</label><label><input type="radio" name="seat" id="s-2" value="2">흑</label><label><input type="radio" name="seat" id="s-3" value="3">파랑</label></fieldset>
@@ -675,15 +677,16 @@ const SETS=['dozer','commander']; // 작은 판에 몇 개든 놓는 기물
 const on=k=>k==='four'?four():k==='two'?!four():k==='big'?G.N===16:k==='small'?G.N!==16:k==='ball'?S.rules.ball>=0:SETS.includes(k)?S.rules[k].length>0:S.rules[k]&&(S.rules.giant||k==='atomic');
 const burst=(a,b)=>'M'+Array.from({length:24},(_,i)=>{const q=i%2?b:a-(i%4?7:0),t=i*Math.PI/12;return(Math.sin(t)*q).toFixed(1)+' '+(-Math.cos(t)*q).toFixed(1)}).join('L')+'z';
 const STAR=`<svg viewBox="-50 -50 100 100" aria-hidden="true" style="stroke:none"><path d="${burst(49,30)}" style="fill:#ff5a1f"/><path d="${burst(35,20)}" style="fill:var(--hot)"/><circle r="11" style="fill:#fff"/></svg>`; // 아토믹 폭발
-let S={moves:[],rules:{size:8,giant:true,rise:true,gentle:true,atomic:false,ball:KICKOFF,dozer:[],commander:[]},prev:null,mode:'easy',me:1,flip:false,duo:['mid','hard'],paused:false,seat:0,view:0,quad:['mid','hard','mid','hard'],v:7},G,sans=[],sel=-1,legal=[],over='',req=0,focus=0,cells=[],drag=null,calling=0,offer=-1; // calling: 1 바칠 나이트 고르기, 2 세울 자리 고르기
+let S={moves:[],rules:{size:8,giant:true,rise:true,gentle:true,atomic:false,ball:KICKOFF,dozer:[],commander:[]},prev:null,mode:'easy',me:1,flip:false,duo:['mid','hard'],paused:false,seat:0,view:0,quad:['mid','hard','mid','hard'],v:7},G,sans=[],sel=-1,legal=[],over='',req=0,focus=0,cells=[],drag=null,calling=0,offer=-1,net=null; // calling: 1 바칠 나이트 고르기, 2 세울 자리 고르기
 
 const worker=new Worker(URL.createObjectURL(new Blob([$('engine').textContent,
  ';onmessage=e=>{const g=newGame(e.data.rules);e.data.moves.forEach(g.make);postMessage({id:e.data.id,m:g.think(e.data.mode)})}'],{type:'text/javascript'})));
 worker.onmessage=({data})=>setTimeout(()=>{if(data.id===req)play(data.m)},Math.max(0,(watch()?800:450)-(performance.now()-worker.t)));
 worker.onerror=()=>{$('status').textContent='AI를 실행하지 못했어요. 새로고침해 주세요.'};
 
-const watch=()=>S.mode==='watch',level=c=>watch()?four()?S.quad[c]:S.duo[c>0?0:1]:S.mode; // AI끼리는 색마다 난이도가 따로다
-const human=(c=G.side)=>S.mode==='friend'||!watch()&&c===(four()?S.seat:S.me);
+const watch=()=>S.mode==='watch',level=c=>watch()?four()?S.quad[c]:S.duo[c>0?0:1]:net?'mid':S.mode; // AI끼리는 색마다 난이도가 따로다
+const human=(c=G.side)=>net?ready()&&net.who[nth(c)]===net.id:S.mode==='friend'||!watch()&&c===(four()?S.seat:S.me);
+const auto=()=>net?four()&&boss()&&ready()&&!net.who[G.side]:!human()&&!(watch()&&S.paused); // 이 화면이 AI를 돌릴 차례인가
 const mine=s=>!over&&human()&&(four()?G.b[s]&&G.b[s]>>4===G.side:s!==G.ball&&G.b[s]*G.side>0);
 const at=i=>{if(four())return VIEW[S.view][i];const s=(i/G.N|0)*32+i%G.N;return S.flip?(G.N-1)*33-s:s};
 const cell=s=>{if(four())return cells[VIEW[S.view].indexOf(s)];if(S.flip)s=(G.N-1)*33-s;return cells[(s>>5)*G.N+(s&15)]};
@@ -742,21 +745,22 @@ function render4(){const falls=G.log.flatMap(u=>u.fell.map(x=>x.c)),took=[[],[],
  paint(new Set(sides().filter(c=>G.inCheck(c)).map(c=>G.king[c])));
  const over1=over==='last'?G.live.indexOf(true):-1,V=[0,1,3,3,5,9,0,7,0,2,5];
  document.querySelectorAll('.seat').forEach((el,i)=>{const c=(S.view+i)%4,out=falls.indexOf(c),on=!over&&G.side===c;el.className=`seat s${i}${on?' on':''}${out>=0?' out':''}`;
-  const role=S.mode==='friend'?'':human(c)?'나':AI[level(c)],now=over1===c?'승리!':out>=0?`탈락 · ${4-out}위`:over?'':G.inCheck(c)?'체크!':on?human()?'둘 차례':watch()&&S.paused?'':'생각 중…':'';
-  el.innerHTML=`<b>${man(6,c)}${WHO[c]}</b><span>${role}</span><em>${now}</em><div class="took">${sides().map(o=>fallen('c'+o,took[c].filter(p=>p===o*16+7).length)).join('')}${took[c].filter(p=>type(p)!==7).sort((a,b)=>V[b&15]-V[a&15]).map(p=>man(p&15,p>>4)).join('')}</div>`});
- const turn=WHO[G.side],gone=!over&&S.mode!=='friend'&&!watch()&&!G.live[S.seat];
+  const part=net?role(c):S.mode==='friend'?'':human(c)?'나':AI[level(c)],now=over1===c?'승리!':out>=0?`탈락 · ${4-out}위`:over?'':G.inCheck(c)?'체크!':on?human()||net?.who[c]?'둘 차례':watch()&&S.paused||net&&!ready()?'':'생각 중…':'';
+  el.innerHTML=`<b>${man(6,c)}${WHO[c]}</b><span>${part}</span><em>${now}</em><div class="took">${sides().map(o=>fallen('c'+o,took[c].filter(p=>p===o*16+7).length)).join('')}${took[c].filter(p=>type(p)!==7).sort((a,b)=>V[b&15]-V[a&15]).map(p=>man(p&15,p>>4)).join('')}</div>`});
+ const turn=WHO[G.side],gone=!over&&S.mode!=='friend'&&!watch()&&!(net&&net.k<0)&&!G.live[S.seat];
  $('status').className=over?'end':'';
- $('status').textContent=calling?plea():over1>=0?S.mode==='friend'||watch()||!human(over1)?`${WHO[over1]} 승리`:'이겼어요!':over?END[over]:(G.inCheck()?'체크! ':'')+(human()?S.mode==='friend'?turn+' 차례':'내 차례':watch()&&S.paused?'일시정지':turn+' AI가 생각 중…');
- const f=G.log.at(-1)?.fell??[];$('why').textContent=calling?hint():f.length?`${f.map(x=>WHO[x.c]).join(', ')} 탈락! 남은 말은 회색으로 굳었어요.`:gone?`${4-falls.indexOf(S.seat)}위로 탈락했어요. 남은 판을 구경하거나 새 게임을 시작하세요.`:'';
- $('again').hidden=!over&&!gone;
+ $('status').textContent=calling?plea():over1>=0?S.mode==='friend'||watch()||!human(over1)?`${WHO[over1]} 승리`:'이겼어요!':over?END[over]:(G.inCheck()?'체크! ':'')+(human()?S.mode==='friend'?turn+' 차례':'내 차례':net?pending():watch()&&S.paused?'일시정지':turn+' AI가 생각 중…');
+ const f=G.log.at(-1)?.fell??[];$('why').textContent=calling?hint():f.length?`${f.map(x=>WHO[x.c]).join(', ')} 탈락! 남은 말은 회색으로 굳었어요.`:gone?`${4-falls.indexOf(S.seat)}위로 탈락했어요. 남은 판을 구경하${net?'세요':'거나 새 게임을 시작하세요'}.`:'';
+ $('again').hidden=!over&&(!gone||!!net);
  let row=[],rows=[];sans.forEach((t,i)=>{const c=G.log[i].c;if(!row.length||c<=row.at(-1)[0])rows.push(row=[]);row.push([c,t])});
  $('moves').innerHTML=rows.map((l,i)=>`<li><span>${i+1}.</span>${[0,1,2,3].map(c=>`<span>${l.find(x=>x[0]===c)?.[1]??''}</span>`).join('')}</li>`).join('');$('moves').scrollTop=1e6;
  chrome()}
 // 두 사람 판과 4인 판이 함께 쓰는 단추와 규칙 창
-function chrome(){const solo=S.mode!=='friend'&&!watch();
+function chrome(){const solo=net?boss()&&net.k>=0&&!S.moves.length:S.mode!=='friend'&&!watch();
+ $('opp').hidden=!!net;$('net').hidden=!net;if(net)panel();
  $('info').innerHTML=sides().map(c=>`<b>${sideName(c)} 거신병</b><span>${info(c)}</span>`).join('');
  const can=calls().length;$('summon').disabled=!can;$('summon').textContent=calling?'취소':can?fee()+(rising()?' 회복':' 소환'):G.legs[G.side].length?'거신병 회복':'거신병 소환';
- $('undo').disabled=undoTo()<0&&!S.prev;$('col').hidden=!solo||four();$('col4').hidden=!solo||!four();$('duo').hidden=!watch();$('flip').textContent=four()?'돌리기':'뒤집기';
+ $('undo').disabled=!!net||undoTo()<0&&!S.prev;$('col').hidden=!solo||four();$('col4').hidden=!solo||!four();$('duo').hidden=!watch();$('flip').textContent=four()?'돌리기':'뒤집기';
  $('duo-w').value=S.duo[0];$('duo-b').value=S.duo[1];$('pause').disabled=!!over;$('pause').textContent=S.paused?'이어서 보기':'일시정지';S.quad.forEach((v,i)=>$('q-'+i).value=v);
  for(const e of document.querySelectorAll('#duo label'))e.hidden=four()!==e.classList.contains('q');
  for(const e of document.querySelectorAll('[data-mod]'))e.hidden=!on(e.dataset.mod);
@@ -768,24 +772,26 @@ function render(){if(four())return render4();const chk=G.inCheck()?G.king:-1;pai
  // 점수 차이는 판 위의 말로 센다 (승진 포함)
  const diff=G.b.reduce((n,p)=>n+Math.sign(p)*(V[kind(p)]||0),0);
  for(const [id,c] of [['top',S.flip?1:-1],['bot',S.flip?-1:1]])
-  $(id).innerHTML=`<span class="who${!over&&G.side===c?' on':''}">${c>0?'백':'흑'} · ${S.mode==='friend'?(c>0?'첫째':'둘째')+' 사람':human(c)?'나':AI[level(c)]}</span>${fallen(c<0?'w':'b',gone(c).filter(t=>t===7).length)}<span class="took">${gone(c).filter(t=>t!==7&&t!==8).map(t=>svg(t,c<0)).join('')}</span>${diff*c>0?`<span class="plus">+${diff*c}</span>`:''}`;
+  $(id).innerHTML=`<span class="who${!over&&G.side===c?' on':''}">${c>0?'백':'흑'} · ${net?role(c):S.mode==='friend'?(c>0?'첫째':'둘째')+' 사람':human(c)?'나':AI[level(c)]}</span>${fallen(c<0?'w':'b',gone(c).filter(t=>t===7).length)}<span class="took">${gone(c).filter(t=>t!==7&&t!==8).map(t=>svg(t,c<0)).join('')}</span>${diff*c>0?`<span class="plus">+${diff*c}</span>`:''}`;
  const turn=G.side>0?'백':'흑',won=G.side>0?'흑':'백';
  $('status').className=over?'end':'';
- $('status').textContent=calling?plea():over==='mate'||over==='boom'?`${over==='mate'?'체크메이트!':'킹 폭발!'} ${S.mode==='friend'?won+' 승리':watch()?`${won} 승리 (${AI[level(-G.side)]})`:human()?AI[S.mode]+' 승리':'이겼어요'}`:over?END[over]:(chk>=0?'체크! ':'')+(human()?(S.mode==='friend'?turn+' 차례':'내 차례'):watch()?S.paused?'일시정지':turn+' AI가 생각 중…':'AI가 생각 중…');
+ $('status').textContent=calling?plea():over==='mate'||over==='boom'?`${over==='mate'?'체크메이트!':'킹 폭발!'} ${S.mode==='friend'||net&&net.k<0?won+' 승리':watch()?`${won} 승리 (${AI[level(-G.side)]})`:human()?(net?'친구':AI[S.mode])+' 승리':'이겼어요'}`:over?END[over]:(chk>=0?'체크! ':'')+(human()?(S.mode==='friend'?turn+' 차례':'내 차례'):net?pending():watch()?S.paused?'일시정지':turn+' AI가 생각 중…':'AI가 생각 중…');
  $('why').textContent=over==='mate'?'빨간 테두리 말들이 킹과 킹이 피할 칸을 모두 노리고 있어요.':hint();
  $('again').hidden=!over;
  $('moves').innerHTML=sans.map((s,i)=>i%2?'':`<li><span>${i/2+1}.</span><span>${s}</span><span>${sans[i+1]||''}</span></li>`).join('');
  $('moves').scrollTop=1e6;
  chrome()}
 
+// 온라인 판은 따로 둔다: 방을 나가면 혼자 두던 판이 그대로 있다
+const save=()=>{try{localStorage.setItem(net?'chess-net':'chess',JSON.stringify(net?{room:net.room,id:net.id,g:net.g,r:net.r,host:net.host,who:net.who,rules:S.rules,moves:S.moves}:S))}catch{}};
 function sync(){req++;over=G.result();legal=over||!human()?[]:G.legal();sel=-1;calling=0;render();
- try{localStorage.setItem('chess',JSON.stringify(S))}catch{}
- if(!over&&!human()&&!(watch()&&S.paused)){worker.t=performance.now();worker.postMessage({id:req,moves:S.moves,mode:level(G.side),rules:S.rules})}}
+ save();
+ if(!over&&auto()){worker.t=performance.now();worker.postMessage({id:req,moves:S.moves,mode:level(G.side),rules:S.rules})}}
 
 const lead=l=>l.map(cell).reduce((x,y)=>cells.indexOf(x)<cells.indexOf(y)?x:y);
-function play(m,slide=true){const rite=m>>18>=RISE,big=rite||isLeg(m&511);
+function play(m,slide=true,far=false){const rite=m>>18>=RISE,big=rite||isLeg(m&511);
  const c=G.side,walk=isLeg(m&511),kick=m>>18===KICK,end=m>>9&511,f=(walk?lead(G.legs[c]):cell(kick?G.ball:m&511)).getBoundingClientRect(),hit=kick?G.b[end]:rite||G.wide(m)&&G.sweep(m).length,before=sides().map(G.requiem);
- sans.push(G.san(m));G.make(m);S.moves.push(m);sync();
+ sans.push(G.san(m));G.make(m);S.moves.push(m);sync();if(net&&!far)tell(true);
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // 레퀴엠나이트로 변한 기사단장
  const turned=sides().filter((c,i)=>G.requiem(c)&&!before[i]);if(turned.length&&!over)$('why').textContent=($('why').textContent+` ${turned.map(sideName).join('·')} 기사단장이 레퀴엠나이트로 변했어요!`).trim();
@@ -815,7 +821,7 @@ $('promo').onclose=()=>{if(sel>=0){sel=-1;render()}}; // Esc로 취소
 function undoTo(){if(watch())return S.moves.length-1;for(let n=S.moves.length-1;n>=0;n--)if(human(four()?G.log[n].c:n%2?-1:1))return n;return -1}
 $('undo').onclick=()=>{const n=undoTo();S.paused=true; // AI끼리 둘 때 무르면 멈춘다
  if(n<0){const p=S.prev;S.rules=p.rules;replay(p.moves);S.prev=null}else while(S.moves.length>n){G.unmake();S.moves.pop();sans.pop()}sync()};
-function begin(r){if(S.moves.length>1)S.prev={moves:S.moves,rules:S.rules};S.rules={...r,cheap:false};replay([]);S.paused=false;sync()}
+function begin(r){if(net)return renew(r);if(S.moves.length>1)S.prev={moves:S.moves,rules:S.rules};S.rules={...r,cheap:false};replay([]);S.paused=false;sync()}
 $('again').onclick=()=>begin(S.rules);
 // 게임 만들기
 const pic={dozer:svg(9),commander:svg(10,true),ball:svg(8),atomic:STAR,giant:giant('w',[0,1,2]).replace('0 0 126 42','0 -54 126 96')},box=k=>$('r-'+k);
@@ -855,8 +861,10 @@ $('cancel').onclick=()=>$('setup').close();
 $('start').onclick=()=>{$('setup').close();begin(structuredClone(plan()))};
 $('pause').onclick=()=>{S.paused=!S.paused;sync()};
 $('zoom').onclick=()=>{const z=$('table').classList.toggle('zoom');$('zoom').textContent=z?'한눈에 보기':'크게 보기'};
-$('flip').onclick=()=>{if(four())S.view=S.view+1&3;else S.flip=!S.flip;render();try{localStorage.setItem('chess',JSON.stringify(S))}catch{}};
-$('opts').onchange=e=>{const d=['duo-w','duo-b'].indexOf(e.target.id),q=['q-0','q-1','q-2','q-3'].indexOf(e.target.id);if(d>=0)S.duo[d]=e.target.value;else if(q>=0)S.quad[q]=e.target.value;else if(e.target.name==='seat')S.view=S.seat=+e.target.value;else if(e.target.name==='me'){S.me=+e.target.value;S.flip=S.me<0}else{S.mode=e.target.value;S.paused=false;if(S.mode!=='friend'){S.flip=S.me<0;S.view=S.seat}}sync()};
+$('flip').onclick=()=>{if(four())S.view=S.view+1&3;else S.flip=!S.flip;render();save()};
+$('opts').onchange=e=>{if(e.target.value==='net'){if(!SITE.startsWith(location.origin)&&location.hostname!=='localhost'){$('net').hidden=false;$('net-info').innerHTML=`온라인은 인터넷 주소에서 돼요: <a href="${SITE}" target="_blank" rel="noopener">${SITE.slice(8)}</a>`;for(const i of ['net-url','link','leave'])$(i).hidden=true;$('opts').mode.value=S.mode}else enter(token(),true);return}
+ if(net){const k=e.target.name==='seat'?+e.target.value:e.target.value==='1'?0:1,j=net.k;[net.who[j],net.who[k]]=[net.who[k],net.who[j]];net.r++;sit();sync();tell(true);return}
+ const d=['duo-w','duo-b'].indexOf(e.target.id),q=['q-0','q-1','q-2','q-3'].indexOf(e.target.id);if(d>=0)S.duo[d]=e.target.value;else if(q>=0)S.quad[q]=e.target.value;else if(e.target.name==='seat')S.view=S.seat=+e.target.value;else if(e.target.name==='me'){S.me=+e.target.value;S.flip=S.me<0}else{S.mode=e.target.value;S.paused=false;if(S.mode!=='friend'){S.flip=S.me<0;S.view=S.seat}}sync()};
 $('opts').onsubmit=e=>e.preventDefault();
 
 const idx=e=>cells.indexOf(e?.closest?.('#board button'));
@@ -893,18 +901,101 @@ $('board').onkeydown=e=>{const N=G.N,d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,Arr
 // 네 번째 저장 방식까지는 여덟 줄 판의 칸 번호(줄*16+열)를 썼다
 const sq4=s=>Number.isInteger(s)&&s>=0?(s>>4)*32+(s&15):s,mv4=m=>sq4(m&127)|sq4(m>>7&127)<<9|m>>14<<18;
 const old4=g=>({moves:g.moves,rules:g.rules&&{...g.rules,ball:sq4(g.rules.ball),...Object.fromEntries(SETS.map(k=>[k,Array.isArray(g.rules[k])?g.rules[k].map(x=>[sq4(x?.[0]),x?.[1]]):[]]))}});
+// 저장본이나 친구가 보낸 규칙에서 아는 것만 골라 받는다
+const keep=(r,ms,v=7)=>{const N=[16,24].includes(r?.size)?r.size:8;return{size:N,cheap:N===24?false:v>=7?r?.cheap===true:ms.some(m=>m>>18===SUMMON),giant:r?.giant!==false,rise:r?.rise!==false,gentle:r?.gentle!==false,atomic:r?.atomic===true,ball:spot(r?.ball,N)?r.ball:-1,...Object.fromEntries(SETS.map(k=>[k,Array.isArray(r?.[k])?r[k].filter(x=>spot(x?.[0],N)&&(N===24?[0,1,2,3].includes(x[1]):Math.abs(x[1])===1)):[]]))}};
 function start(d){try{if(!d?.moves)d=JSON.parse(localStorage.getItem('chess'))}catch{}
  if(d&&Array.isArray(d.moves)){if(!(d.v>=5)){Object.assign(d,old4({moves:d.moves.map(mv4),rules:d.rules}));if(Array.isArray(d.prev))d.prev=d.prev.map(mv4);else if(Array.isArray(d.prev?.moves))d.prev=old4({moves:d.prev.moves.map(mv4),rules:d.prev.rules})}
-  const old=!(d.v>=4),keep=(r,ms)=>{const N=[16,24].includes(r?.size)?r.size:8;return{size:N,cheap:N===24?false:d.v>=7?r?.cheap===true:ms.some(m=>m>>18===SUMMON),giant:r?.giant!==false,rise:r?.rise!==false,gentle:r?.gentle!==false,atomic:r?.atomic===true,ball:spot(r?.ball,N)?r.ball:-1,...Object.fromEntries(SETS.map(k=>[k,Array.isArray(r?.[k])?r[k].filter(x=>spot(x?.[0],N)&&(N===24?[0,1,2,3].includes(x[1]):Math.abs(x[1])===1)):[]]))}};
+  const old=!(d.v>=4);
   // 옛 저장본: 폰 8개만 바치던 때의 소환은 이어 둘 수 없고, 축구공 전의 판은 공 없이 이어 둔다
   if(!(d.v>=3))for(const k of ['moves','prev'])if(d[k]?.some?.(m=>m>>18===SUMMON))d[k]=[];
-  S={moves:d.moves,rules:!old?keep(d.rules,d.moves):d.moves.length?keep({gentle:d.gentle},d.moves):S.rules,prev:old?d.prev?.length?{moves:d.prev,rules:keep({gentle:false},d.prev)}:null:d.prev?.moves?.length?{moves:d.prev.moves,rules:keep(d.prev.rules,d.prev.moves)}:null,
+  S={moves:d.moves,rules:!old?keep(d.rules,d.moves,d.v):d.moves.length?keep({gentle:d.gentle},d.moves,d.v):S.rules,prev:old?d.prev?.length?{moves:d.prev,rules:keep({gentle:false},d.prev,d.v)}:null:d.prev?.moves?.length?{moves:d.prev.moves,rules:keep(d.prev.rules,d.prev.moves,d.v)}:null,
    mode:d.mode in AI?d.mode:['friend','watch'].includes(d.mode)?d.mode:'easy',me:d.me===-1?-1:1,flip:!!d.flip,duo:[0,1].map(i=>d.duo?.[i] in AI?d.duo[i]:['mid','hard'][i]),paused:!!d.paused,seat:d.seat&3,view:d.view&3,quad:[0,1,2,3].map(i=>d.quad?.[i] in AI?d.quad[i]:i%2?'hard':'mid'),v:7}}
  const all=S.moves;replay(all);
  if(S.moves.length<all.length&&d.v===3){S.rules.gentle=false;replay(all)} // 판 중간에 체크 금지를 껐던 저장본
  sync()}
+// 온라인: 링크의 # 뒤 비밀값 하나로 방을 정하고 내용을 잠근다. 공개 MQTT 중계 서버 여러 곳에 함께 붙으므로 하나만 살아 있어도 이어진다.
+// 말은 판 전체를 담아 보내고 받는 쪽은 더 나아간 판만 받아들이므로, 늦거나 겹치거나 빠져도 결국 같아진다.
+const SITE='https://withshk.github.io/variant-chess/',AWAY=35000,BEAT=10000;
+const RELAYS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://public:public@public.cloud.shiftr.io/mqtt'];
+const bytes=s=>new TextEncoder().encode(s),field=s=>{const b=bytes(s);return[b.length>>8,b.length&255,...b]};
+const packet=(head,body)=>{const l=[];let n=body.length;do{l.push(n%128|(n>127?128:0));n>>=7}while(n);return new Uint8Array([head,...l,...body])};
+const token=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\W/g,c=>({'+':'-','/':'_'}[c]??''));
+const nth=c=>four()?c:c>0?0:1,seats=()=>four()?4:2,boss=()=>net.host===net.id; // boss: 방을 만든 사람이 자리를 정하고 빈자리 AI를 돌린다
+const ready=()=>net.who.slice(0,seats()).filter(Boolean).length>1,here=id=>id===net.id||Date.now()-(net.seen.get(id)??net.born+6000-AWAY)<AWAY; // 막 들어왔으면 6초는 기다려 본다
+const absent=()=>net.who.slice(0,seats()).filter(id=>id&&!here(id));
+
+// 같은 브라우저의 다른 탭은 다른 사람으로 친다. 새로고침하거나 링크를 다시 열면 제자리로 돌아온다
+async function whoami(){try{const hold=(id,o)=>new Promise(r=>navigator.locks.request('chess-'+id,o,l=>{r(!!l);return l&&new Promise(()=>{})}).catch(()=>r(false)));
+  const was=sessionStorage.getItem('chess-id');if(was&&await hold(was,{signal:AbortSignal.timeout(1000)}))return was;
+  const base=localStorage.getItem('chess-id')||token();localStorage.setItem('chess-id',base);
+  for(let n=0;n<20;n++)if(await hold(base+n,{ifAvailable:true})){sessionStorage.setItem('chess-id',base+n);return base+n}}catch{}return token()}
+
+async function enter(room,create){const hash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(s+room)));
+ const [id,key,name]=await Promise.all([whoami(),hash('key:').then(k=>crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt'])),hash('room:')]);
+ history.replaceState(null,'','#'+room);
+ net={room,id,key,topic:'variant-chess/'+[...name.slice(0,16)].map(x=>x.toString(16).padStart(2,'0')).join(''),g:-1,r:-1,who:[null,null,null,null],host:null,k:-1,seen:new Map,got:new Set,links:RELAYS.map(url=>({url,wait:1000})),born:Date.now()};
+ S={...S,mode:'net',prev:null,paused:false};
+ if(create){net.host=id;net.g=net.r=0;net.who[four()?S.seat:S.me>0?0:1]=id;S.rules={...S.rules,cheap:false}}
+ replay([]);sit();sync();
+ if(!create)try{const d=JSON.parse(localStorage.getItem('chess-net'));if(d.room===room)take(d,true)}catch{}
+ net.links.forEach(dial);setInterval(beat,BEAT);
+ addEventListener('online',beat);document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()})}
+
+function dial(l){clearTimeout(l.again);const ws=l.ws=new WebSocket(l.url.replace(/\/\/.*@/,'//'),'mqtt'),[,user]=/\/\/(\w+):\w+@/.exec(l.url)??[];ws.binaryType='arraybuffer';l.up=false;l.last=Date.now();let buf=new Uint8Array;
+ ws.onopen=()=>ws.send(packet(0x10,[...field('MQTT'),4,user?0xC2:2,0,120,...field('vc'+token().replace(/\W/g,'')),...user?[...field(user),...field(user)]:[]]));
+ ws.onclose=()=>{if(l.ws!==ws)return;l.up=false;l.again=setTimeout(dial,l.wait,l);l.wait=Math.min(l.wait*2,60000);board()};
+ // 한 조각에 꾸러미가 여럿 오거나 나뉘어 올 수 있다
+ ws.onmessage=e=>{l.last=Date.now();const a=new Uint8Array(e.data),j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j;
+  for(;;){let n=0,i=1,k=1,x;do{if(i>=buf.length)return;x=buf[i++];n+=(x&127)*k;k*=128}while(x&128);if(n>2e5)return ws.close();if(buf.length<i+n)return;
+   const kind=buf[0]>>4,kept=(buf[0]&1)===1,body=buf.slice(i,i+n);buf=buf.slice(i+n);
+   if(kind===2){if(body[1])ws.close();else ws.send(packet(0x82,[0,1,...field(net.topic),0]))}
+   else if(kind===9){l.up=true;l.wait=1000;tell();if(boss())tell(true);board()}
+   else if(kind===3)open(body.slice(2+(body[0]<<8|body[1])),kept)}}}
+async function open(b,kept){const tag=b.slice(0,12).join();if(net.got.has(tag))return;net.got.add(tag);let d; // 서버마다 같은 것이 온다
+ try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},net.key,b.slice(12))))}catch{return} // 비밀값을 모르는 사람이 보낸 것은 여기서 걸러진다
+ if(typeof d?.id==='string'&&d.id!==net.id)take(d,kept)}
+// full: 판 전체(서버가 마지막 것을 남겨 둔다), 아니면 여기 있다는 신호와 내 판 번호
+async function tell(full){if(full&&!net.host)return;const d={id:net.id,g:net.g,n:S.moves.length,r:net.r,...full&&{host:net.host,who:net.who,rules:S.rules,moves:S.moves}},iv=crypto.getRandomValues(new Uint8Array(12));
+ const p=packet(full?0x31:0x30,[...field(net.topic),...iv,...new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},net.key,bytes(JSON.stringify(d))))]);for(const l of net.links)if(l.up&&l.ws.readyState===1)l.ws.send(p)}
+// 내가 보낸 신호도 되돌아오므로, 한동안 아무것도 안 오면 끊긴 줄이다
+function beat(e){for(const l of net.links)if(l.ws.readyState===3?e:Date.now()-l.last>2.5*BEAT){const old=l.ws;dial(l);old.close()}
+ tell();board()}
+
+// kept: 서버나 이 기기가 남겨 둔 옛 판. 보낸 사람이 지금 있다는 뜻은 아니다
+function take(d,kept){const fresh=!kept&&Date.now()-(net.seen.get(d.id)??0)>AWAY,int=x=>Number.isInteger(x)&&x>=0;if(!kept)net.seen.set(d.id,Date.now());
+ if(!Number.isInteger(d.g)||!Number.isInteger(d.r))return;
+ const full=Array.isArray(d.moves)&&d.moves.length<5000&&d.moves.every(int)&&Array.isArray(d.who)&&typeof d.host==='string',n=full?d.moves.length:d.n;let change=false;
+ if(full){net.host??=d.host;
+  if(d.r>net.r){net.r=d.r;net.who=[0,1,2,3].map(i=>typeof d.who[i]==='string'?d.who[i]:null);change=true}
+  const rules=keep(d.rules,d.moves),same=JSON.stringify(rules)===JSON.stringify(S.rules),ahead=d.g-net.g||n-S.moves.length;
+  if(ahead>0||!ahead&&d.id===net.host&&!(same&&d.moves.every((m,i)=>m===S.moves[i]))){
+   const one=same&&d.g===net.g&&n===S.moves.length+1&&S.moves.every((m,i)=>m===d.moves[i])&&!over&&!document.hidden&&G.legal().includes(d.moves[n-1]);net.g=d.g;
+   if(one){sit();play(d.moves[n-1],true,true);change=false}else{$('promo').close();drag=null;S.rules=rules;replay(d.moves);net.odd=S.moves.length<n;change=true}}}
+ // 새로 온 사람은 방장이 빈자리에 앉힌다. 4인 판에서 탈락한 자리는 비워 둔다
+ if(boss()&&!kept&&!net.who.slice(0,seats()).includes(d.id)){const k=[2,1,3,0].find(i=>i<seats()&&!net.who[i]&&(!four()||G.live[i]));if(k>=0){net.who=net.who.map((w,i)=>i===k?d.id:w===d.id?null:w);net.r++;change=true;tell(true)}}
+ if(change){sit();sync()}else board();
+ const ahead=d.g-net.g||n-S.moves.length;if(ahead<0||d.r<net.r)tell(true);if(!full&&(ahead>0||d.r>net.r)||fresh)tell()}
+// 내 자리에 맞춰 판을 돌린다
+function sit(){const k=net.who.slice(0,seats()).indexOf(net.id);if(k===net.k&&net.n===G.N)return;net.k=k;net.n=G.N;if(k<0)return;if(four())S.seat=S.view=k;else{S.me=k?-1:1;S.flip=k===1}}
+// 새 판: 두 사람 판과 4인 판을 오가면 자리를 다시 나눈다 (4인에서 둘이면 마주 앉는다)
+function renew(rules){const was=seats();S.rules={...rules,cheap:false};net.g++;replay([]);
+ if(was!==seats()){const [a,b,c,d]=net.who.filter(Boolean);net.who=four()?[a,c,b,d].map(x=>x??null):[a??null,b??null,null,null];net.r++}
+ net.odd=false;sit();sync();tell(true)}
+function role(c){const id=net.who[nth(c)];return id?id===net.id?'나':here(id)?'친구':'친구 (자리 비움)':four()&&ready()?'AI 보통':'빈자리'}
+const pending=()=>!ready()?'친구를 기다리는 중…':net.who[nth(G.side)]?`친구 차례${four()?` (${WHO[G.side]})`:''}`:WHO[G.side]+' AI가 생각 중…';
+// 방 창과, 자리나 연결만 바뀌었을 때의 다시 그리기 (고르던 말은 그대로 둔다)
+function panel(){const on=net.links.some(l=>l.up),gone=absent();
+ $('net-info').textContent=net.odd?'친구와 게임 버전이 달라요. 둘 다 새로고침해 주세요.':!on?Date.now()-net.born>12000?'중계 서버에 연결하지 못했어요. 인터넷을 확인해 주세요. 계속 다시 시도할게요.':'연결 중…':!net.host?'방을 찾는 중… 방을 만든 친구가 게임을 열어 두어야 해요.':net.k<0?'자리가 다 차서 구경 중이에요.':!ready()?'친구에게 링크를 보내세요. 들어오면 바로 시작돼요.':gone.length?'친구가 자리를 비웠어요. 돌아오면 이어져요.':'연결됐어요.'+(four()&&net.who.includes(null)?' 빈자리는 AI가 두고, 친구가 더 들어오면 넘겨받아요.':'');
+ $('kick').hidden=!boss()||!gone.length;$('net-url').value=location.href;$('new').disabled=!boss()}
+function board(){const now=JSON.stringify([absent(),ready(),net.k]);if(now!==net.shown&&!drag){net.shown=now;render()}else panel()}
+$('link').onclick=async()=>{const url=location.href;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)return await navigator.share({title:'변형 체스',url});await navigator.clipboard.writeText(url);$('link').textContent='복사했어요!'}catch(e){if(e.name==='AbortError')return;$('net-url').select();$('link').textContent='주소를 직접 복사하세요'}setTimeout(()=>$('link').textContent='링크 보내기',2000)};
+$('kick').onclick=()=>{const gone=absent();net.who=net.who.map(w=>gone.includes(w)?null:w);net.r++;sit();sync();board();tell(true)};
+$('leave').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()};
+addEventListener('hashchange',()=>location.reload()); // 같은 탭에서 다른 방 링크를 열었다
+
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start();
+const room=/^#([\w-]{22})$/.exec(location.hash)?.[1];if(room)enter(room);
 }</script>
 </body>
 </html>
