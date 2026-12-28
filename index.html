@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>변형 체스</title>
+<meta name="claude:search" content="폰 여덟 개와 나이트를 바쳐 세 칸짜리 거신병을 소환하고, 가운데 놓인 축구공을 차서 말을 잡는 변형 체스. 말을 잡으면 아홉 칸이 폭발하는 아토믹 체스도 있다. 앞으로만 가는 dozer와, 폰과 나이트를 모두 잃으면 레퀴엠나이트로 변하는 기사단장은 원하는 칸에 놓고 시작한다. 새 게임마다 8×8, 16×16, 네 사람이 두는 십자 판 가운데 하나와, 넣을 기물과 기믹을 고른다. AI 쉬움·보통·어려움 세 단계와 두거나, 친구와 한 화면에서 번갈아 두거나, AI끼리 붙여 놓고 구경한다. 라즈베리색 체스판, 끌어서 옮기기, 무르기, 기보가 있다. Chess variant game with a summonable three-legged giant, play vs computer or two players.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6c9d4,#260c19);--ink:light-dark(#2b0b1a,#fde9ef);--soft:light-dark(#6b2f48,#d9a3b7);
+--case:light-dark(#5a1433,#12050c);--card:light-dark(#fdeff3,#3a1427);--lt:light-dark(#fdf0f3,#ecc8d4);--dk:light-dark(#b8406b,#9a3159);
+--hot:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1,#status,.who{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;margin:0;line-height:1.1}
+h1{font-size:38px}#status{font-size:22px}
+#status.end{background:var(--hot);color:#2b0b1a;padding:4px 10px;border-radius:6px}
+form{display:grid;gap:10px}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+fieldset[hidden],#duo[hidden]{display:none}
+#opp{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}#opp label{grid-column:span 2}#opp label:nth-of-type(n+4){grid-column:span 3}
+#duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#duo label,#duo label:has(:checked){display:block;background:none;color:var(--soft);font-size:14px;font-weight:400}
+#duo select{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}#duo button{grid-column:1/-1}
+legend{font-size:14px;color:var(--soft);padding:0 0 4px}
+label{display:grid;place-items:center;min-height:44px;background:var(--card);border-radius:8px;cursor:pointer;font-size:15px;position:relative;white-space:nowrap}
+label input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+label:has(:checked){background:var(--case);color:#fff;font-weight:600}
+label:has(:focus-visible),button:focus-visible{outline:3px solid var(--hot);outline-offset:-3px;box-shadow:0 0 0 2px #2b0b1a}
+#table{background:var(--case);color:#fff;border-radius:16px;padding:0 20px;width:100%;max-width:calc(100dvh - 128px);min-width:min(100%,300px);margin:auto;box-shadow:0 10px 0 light-dark(#dd94ab,#000)}
+.strip{display:flex;align-items:center;gap:10px;height:46px}
+.who{font-size:19px;flex:none}.who.on::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hot);margin-right:7px}
+.took{display:flex;overflow:hidden;padding-right:7px}.took svg{width:22px;height:22px;margin-right:-7px;flex:none}
+.fallen{flex:none;display:flex;align-items:center;gap:4px;font-size:14px}.fallen svg{width:50px;height:38px}.took .b,.fallen .b{--f:#8a3f60}.plus{font-size:14px;margin-left:8px}
+#board{display:grid;grid-template-columns:repeat(var(--w,8),minmax(0,1fr));aspect-ratio:1;border-radius:4px;user-select:none;-webkit-user-select:none}
+#board button{border:0;padding:0;background:var(--lt);position:relative;aspect-ratio:1;touch-action:manipulation;border-radius:0;font:400 13px/1 "IBM Plex Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+#board .d{background:var(--dk)}
+#board .last{background:color-mix(in srgb,var(--hot) 62%,var(--lt))}#board .d.last{background:color-mix(in srgb,var(--hot) 62%,var(--dk))}
+#board .sel{background:var(--hot)}
+#board .chk{background:radial-gradient(#ff2a2a 25%,#ff2a2a88 60%,transparent 75%),var(--lt)}
+#board .mine{cursor:grab;touch-action:none}
+#board svg{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+#board .ghost,#board .boom{position:absolute;inset:0;pointer-events:none}#board .boom{inset:-100%;z-index:6}
+#board .drag{z-index:5;cursor:grabbing}
+#board .g{z-index:3}#board .giant{inset:0;width:calc(var(--n)*100%);height:100%;overflow:visible}
+#board .guard{box-shadow:inset 0 0 0 4px #ff2a2a}#board .gift{background:#ff8a5c}
+#why{margin:0;font-size:15px}#why:empty{display:none}
+#again{min-height:44px;padding:0 24px;border:0;border-radius:8px;background:var(--case);color:#fff;font:inherit;font-weight:600;cursor:pointer}#again:hover{background:var(--hot);color:#2b0b1a}#again[hidden]{display:none}
+#board .zone{box-shadow:inset 0 0 0 3px var(--hot);cursor:pointer}
+#board .path{background:#ff8a5c}#board .foot{background:var(--hot)}
+#board .to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#2b0b1a88;pointer-events:none}
+#board .cap::after{inset:4%;background:none;border:5px solid #2b0b1a88}
+#board .kick::after{border-color:var(--hot);box-shadow:0 0 0 2px #2b0b1a}#board .kick:not(.cap)::after{background:var(--hot)}#board .own::after{border-color:#ff2a2a;background:#ff2a2a66}
+.big #board .cap::after{border-width:3px}.big #board .guard,.big #board .zone{box-shadow:inset 0 0 0 3px #ff2a2a}.big #board .zone{box-shadow:inset 0 0 0 2px var(--hot)}.big #board i{font-size:11px}
+#zoom{display:none}@media(max-width:679px){.big #zoom{display:block;grid-column:1/-1}.big #table{padding:0 8px 0 20px}.big #board i{font-size:9px}#table.zoom{padding:0 8px}.zoom #scroll{overflow:auto;max-height:80dvh;overscroll-behavior:contain}.zoom #board{width:200%}.zoom #board .rk{left:1px;top:1px;width:auto}.zoom #board .fl{left:auto;right:1px;bottom:1px}}
+#board i{position:absolute;font-style:normal;pointer-events:none;color:#f3bfd0;text-align:center}.rk{left:-20px;width:20px;top:calc(50% - 7px)}.fl{left:0;right:0;bottom:-18px}#bot{margin-top:16px}
+.c0{--f:#fff;--l:#2b0b1a;--soul:#14b8a8;--wing:#a487ea;--holy:#6f45c9}.c1{--f:#7fe08a;--l:#0f3d1c;--soul:#0b8f83;--wing:#7a55d6;--holy:#5a2fb8}.c2{--f:#2b0b1a;--l:#f9d5e0;--soul:#5ff0dc;--wing:#6a43a8;--holy:#e2d8ff}.c3{--f:#2f62e8;--l:#e6eeff;--soul:#7ff5e4;--wing:#b9a2ff;--holy:#efe8ff}.c4{--f:#8f898e;--l:#f1e9ed}
+.four #top,.four #bot,.four #board i{display:none}.four #table{padding:14px;max-width:calc(100dvh - 48px)}.four #board{position:relative;margin:0}
+#board .x{visibility:hidden}.four #board svg{inset:0;width:100%;height:100%}
+.a0{--tint:#fff}.a1{--tint:#4fc46a}.a2{--tint:#1a0610}.a3{--tint:#3f74ff}
+.four #board button:is(.a0,.a1,.a2,.a3):not(.last,.sel,.chk,.path,.foot,.gift){background:color-mix(in srgb,var(--tint) 30%,var(--lt))}.four #board button.d:is(.a0,.a1,.a2,.a3):not(.last,.sel,.chk,.path,.foot,.gift){background:color-mix(in srgb,var(--tint) 30%,var(--dk))}
+.four #board .giant{width:calc(var(--n)*100%)}.four #board .tall{width:100%;height:calc(var(--n)*100%)}#mini .x{visibility:hidden}
+.four #board .to::after{inset:32%}.four #board .cap::after{inset:2%;border-width:3px}
+.seat{position:absolute;width:33.33%;height:33.33%;padding:12px;display:grid;gap:2px;align-content:start;font-size:15px;line-height:1.3;overflow:hidden}.s0{left:0;bottom:0;align-content:end}.s1{left:0;top:0}.s2{right:0;top:0}.s3{right:0;bottom:0;align-content:end}.s2,.s3{padding-left:20px}
+.seat b{display:flex;align-items:center;gap:6px;font:400 22px/1.1 "Do Hyeon","Apple SD Gothic Neo",sans-serif}.seat span{color:#f3bfd0}.seat em{font-style:normal;font-weight:600;color:var(--hot);min-height:1.3em}.four #board .seat svg{position:static;flex:none;width:30px;height:30px}.four #board .seat .took{flex-wrap:wrap;padding-right:7px}.four #board .seat .took svg{width:22px;height:22px;margin:0 -6px -3px 0}.four #board .seat .fallen svg{width:36px;height:27px;margin:0}.seat .fallen{font-size:13px;gap:2px;margin-right:8px}
+.seat.on b{color:var(--hot)}.seat.out b,.seat.out span{opacity:.55}.seat.out em{color:#f3bfd0}
+.four #moves li{grid-template-columns:2.4em repeat(4,minmax(0,1fr));gap:0 4px;overflow-wrap:anywhere;font-size:13px}#cross{margin:0 0 12px}
+@media(max-width:679px){.four #table{padding:8px}.seat{padding:4px;font-size:11px;gap:0}.seat b{font-size:14px;gap:3px}.four #board .seat b svg{width:18px;height:18px}.four #board .seat .took svg{width:14px;height:14px;margin:0 -5px -3px 0}.four #board .seat .fallen svg{width:20px;height:15px}.seat .fallen{font-size:9px}.s2,.s3{padding-left:8px}.four .zoom #board{width:260%}}
+.w{--f:#fff;--l:#2b0b1a;--soul:#14b8a8;--wing:#a487ea;--holy:#6f45c9}.b{--f:#2b0b1a;--l:#f9d5e0;--soul:#5ff0dc;--wing:#6a43a8;--holy:#e2d8ff}.n{--f:#b9bcc2;--l:#565a62}
+svg{fill:var(--f);stroke:var(--l);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#log{display:grid;gap:10px;align-content:start}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acts button,dialog button,#summon,#pause{min-height:44px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.acts button:hover{background:var(--hot);color:#2b0b1a}.acts button:disabled{opacity:.5;pointer-events:none}
+#giant{background:var(--case);color:#fff;border-radius:8px;padding:10px 12px;display:grid;gap:8px}
+#giant p{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:15px}#giant p b{font-weight:600}
+#summon{background:var(--hot);color:#2b0b1a;font-weight:600}#summon:disabled{background:#ffffff1f;color:#f3bfd0;font-weight:400;cursor:default}
+details{background:var(--card);border-radius:8px;padding:0 12px;font-size:15px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+summary::after{content:"펼치기";margin-left:auto;padding-left:12px;white-space:nowrap;font-weight:400;color:var(--soft)}[open] summary::after{content:"접기"}details ul{margin:0;padding:0 0 12px 18px}details li{margin-bottom:4px}
+#moves{margin:0;padding:10px 12px;background:var(--card);border-radius:8px;list-style:none;overflow-y:auto;max-height:180px;font-variant-numeric:tabular-nums}
+#moves:empty::before{content:"아직 둔 수가 없어요. 백이 먼저 둡니다.";color:var(--soft);font-size:15px}
+#moves li{display:grid;grid-template-columns:2.4em 1fr 1fr;padding:2px 0}#moves li span:first-child{color:var(--soft)}
+dialog{border:0;border-radius:14px;background:var(--dk);color:#fff;padding:16px}dialog::backdrop{background:#12050caa}
+dialog p{margin:0 0 10px}#promo div{display:flex;gap:8px}#promo button{width:64px;height:64px;background:var(--lt)}#promo svg{width:52px;height:52px}
+#setup{background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:20px}#setup h2{margin:0 0 4px;font:400 28px/1.1 "Do Hyeon","Apple SD Gothic Neo",sans-serif}
+#setup:has(#place:not([hidden])){width:min(820px,calc(100vw - 32px))}.cols{display:grid;gap:16px}#place h3{margin:0 0 4px;font-size:17px}#place p{font-size:14px;line-height:1.4}
+@media(min-width:760px){.cols:has(#place:not([hidden])){grid-template-columns:1fr 1fr}}
+#kit{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#kit button{display:flex;align-items:center;gap:6px;padding:0 12px 0 8px}#kit svg{width:32px;height:32px}#t-home{padding-left:12px!important}#kit [aria-pressed=true]{background:var(--hot);color:#2b0b1a;font-weight:600}
+#mini{display:grid;grid-template-columns:repeat(var(--w,8),minmax(0,1fr));border-radius:4px;overflow:hidden}#mini button{min-height:0;aspect-ratio:1;border-radius:0;padding:0;background:var(--lt);display:grid;place-items:center}#mini .d{background:var(--dk)}#mini .put{background:var(--hot)}#mini svg{width:88%;height:88%}#mini button:disabled{cursor:not-allowed}
+#bad{margin:12px 0 0;color:#b00020;font-weight:600}#bad:empty{display:none}#start:disabled{opacity:.5;cursor:default}
+#size{margin-bottom:12px}#mini-box{overflow-x:auto}#setup:has(#z-16:checked) #mini{min-width:400px}#setup:has(#z-24:checked) #mini{min-width:432px;max-width:max(432px,calc(100dvh - 350px))}#mini :is(.a0,.a1,.a2,.a3){background:color-mix(in srgb,var(--tint) 30%,var(--lt))}#mini .d:is(.a0,.a1,.a2,.a3){background:color-mix(in srgb,var(--tint) 30%,var(--dk))}#mini button.put{background:var(--hot)}#setup:has(#z-16:checked):has(#place:not([hidden])){width:min(960px,calc(100vw - 32px))}#setup:has(#z-24:checked):has(#place:not([hidden])){width:min(1080px,calc(100vw - 32px))}@media(min-width:1000px){#setup:has(#z-24:checked) .cols:has(#place:not([hidden])){grid-template-columns:2fr 3fr}}
+#mods{display:grid;gap:8px;align-content:start}.mod{display:flex;gap:12px;justify-content:flex-start;padding:10px 12px;white-space:normal;text-align:left}.mod.sub{margin-left:24px}.mod:has(:disabled){opacity:.45;pointer-events:none}
+.mod input{position:static;opacity:1;flex:none;width:22px;height:22px;accent-color:var(--hot)}.mod span{flex:1}.mod b{display:block;font-size:17px}.mod small{display:block;font-size:14px;font-weight:400;line-height:1.4}.mod svg{flex:none;width:56px;height:46px}
+.go{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:4px 0 -10px;padding:10px 0;position:sticky;bottom:0;background:var(--bg)}#start{background:var(--hot);color:#2b0b1a;font-weight:600}
+@media(min-width:680px){
+main{padding:24px;gap:16px 24px;grid-template-columns:minmax(0,1fr) clamp(220px,31%,320px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"t h" "t o" "t l"}
+header{grid-area:h;display:grid;gap:8px;justify-items:start}h1{font-size:48px}form{grid-area:o}#table{grid-area:t;align-self:start;margin:0 0 0 auto}#log{grid-area:l}
+#moves{max-height:clamp(120px,calc(100dvh - 640px),320px)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="p1"><path d="M19 21h10l-1.600 3c.5 6 3 9 6.100 12H14.500c3.100-3 5.600-6 6.100-12z"/><circle cx="24" cy="14.500" r="6.500"/><rect x="11" y="36" width="26" height="6" rx="2"/></g>
+<g id="head"><path d="M15 36c0-7 7-9 7.500-15-2.500 2-5 2-7 4.200-1.300 1.500-3.300 1.500-4.800 0-1.500-1.600-1.500-3.800.3-5.700C14.500 16 14 11 20.500 9L22 4.500l4 3.800C34.500 10 38 17 37.500 26c-.2 4-1.500 7-1.500 10z"/><circle cx="20.500" cy="14.500" r="1.200" style="fill:var(--l)"/><path d="M29 13c3.500 3 4.500 8 4 14" fill="none"/></g>
+<g id="p2"><use href="#head"/><rect x="11" y="36" width="27" height="6" rx="2"/></g>
+<g id="p3"><path d="M24 9c6 4.500 9 9 9 13.500 0 3.500-2 6-4.500 7.500l2 6h-13l2-6C17 28.500 15 26 15 22.500 15 18 18 13.500 24 9z"/><circle cx="24" cy="6.500" r="2.700"/><path d="M24 16v8M20 20h8" fill="none"/><path d="M19.500 30h9" fill="none"/><rect x="11" y="36" width="26" height="6" rx="2"/></g>
+<g id="p4"><path d="M12 8h5.500v4h4V8h5v4h4V8H36v9l-4 3.500V32l2.500 4h-21L16 32V20.500L12 17z"/><path d="M16 20.500h16M16 32h16" fill="none"/><rect x="10" y="36" width="28" height="6" rx="2"/></g>
+<g id="p5"><path d="M8 14l7 8 2.500-12L24 20.500 30.500 10 33 22l7-8-5 18v4H13v-4z"/><circle cx="8" cy="12.500" r="2.500"/><circle cx="17.500" cy="8.500" r="2.500"/><circle cx="30.500" cy="8.500" r="2.500"/><circle cx="40" cy="12.500" r="2.500"/><path d="M13 32h22" fill="none"/><rect x="10" y="36" width="28" height="6" rx="2"/></g>
+<g id="p6"><path d="M22.500 13V8.500H19v-3h3.500V2.500h3v3H29v3h-3.500V13z"/><path d="M24 12c3 0 4.500 2 4.500 5 3-3.500 10-3 11 2.500.8 5-4.500 8.500-6 12.500v4h-19v-4c-1.500-4-6.800-7.500-6-12.500 1-5.500 8-6 11-2.500 0-3 1.500-5 4.500-5z"/><path d="M24 18v10M14.500 32h19" fill="none"/><rect x="10" y="36" width="28" height="6" rx="2"/></g>
+<g id="p9"><path d="M20 25v6h8v-6z"/><path d="M24 26.400C17 26.400 6.500 21.500 6.500 10.500C6.500 7 8 4.500 9.600 4.500C11.600 4.500 11.300 7.500 11.500 15.500C11.800 10 12.600 5.800 14.600 5.800C16.800 5.800 16.400 9 16.600 16.800C17.600 12.500 18.400 9 20.200 9C22 9 21.300 11.500 21 14.500C20.700 18.500 21.300 20.500 24 23.200C26.700 20.500 27.300 18.500 27 14.500C26.700 11.500 26 9 27.800 9C29.600 9 30.400 12.500 31.400 16.800C31.600 9 31.200 5.800 33.400 5.800C35.400 5.800 36.200 10 36.500 15.500C36.700 7.500 36.400 4.500 38.400 4.500C40 4.500 41.500 7 41.500 10.500C41.500 21.500 31 26.400 24 26.400z"/><path d="M17 33.500L11.400 38.600C10 40.200 13 42.200 24 42.200S38 40.200 36.600 38.600L31 33.500z"/><rect x="13.500" y="29.800" width="21" height="4"/></g>
+<g id="p10"><path d="M24 9C25 2.500 34 1 40 5.500C45 9.500 45 18 41 23.500C41 19.500 39.500 17 36.500 16C37.500 13 31 9.500 24 9z" style="fill:#ff5a1f"/><use href="#head"/><path d="M15.800 30.500C22 33.500 30 33.500 37 30" fill="none"/><rect x="9" y="36" width="31" height="6.500" rx="2"/><path d="M26.200 21.200l1.800 3.700 4 .5-2.900 2.800.7 4-3.600-1.900-3.600 1.900.7-4-2.900-2.800 4-.5z" style="fill:var(--hot)" stroke-width="1.200"/></g>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="#8a5fd0"/><stop offset="1" stop-color="#6df0dd"/></linearGradient>
+<g id="p11" transform="translate(4 2.4) scale(.0445)" stroke-width="64" style="paint-order:stroke"><g style="fill:url(#fire);stroke:none"><path d="M165 830C80 790 70 700 108 655C113 690 130 700 145 695C168 655 135 615 155 550C168 605 225 625 240 690L262 760z"/><path d="M770 830C860 790 872 720 848 650C842 680 825 690 806 688C822 650 812 610 830 560C780 590 770 650 760 690L700 760z"/><path d="M133 255C158 295 150 330 125 355C98 330 104 295 133 255z"/><path d="M80 485C70 535 100 560 104 615C55 585 38 540 80 485z"/></g>
+<path d="M585 345C600 270 640 210 612 160C600 115 570 85 522 88C540 50 590 35 625 20C615 45 620 60 645 70C690 85 750 85 790 65C782 85 788 97 805 105C855 128 882 165 888 210L868 200C888 245 892 295 888 350C872 325 855 312 838 303C850 375 868 430 815 518C815 450 795 390 768 342L742 392C725 345 700 315 660 305z"/><path d="M650 112C700 150 692 205 680 240C640 250 605 290 592 340C640 300 700 290 742 368L770 318C800 375 820 420 817 480C855 410 832 350 834 285C850 290 868 303 880 322C880 250 850 165 790 128C740 105 700 105 650 112z" style="fill:var(--wing);stroke:none"/><path d="M655 125C740 185 795 270 818 410" fill="none" style="stroke:var(--f)" stroke-width="18"/>
+<path d="M232 698C290 640 390 570 412 470L400 330L480 180C500 160 530 165 555 180L612 212C640 270 640 300 680 330L722 340L730 408L692 405L742 490L700 500L738 602L705 580C725 640 750 670 792 692L710 702C705 730 730 750 745 768L190 768C225 745 250 720 262 690z"/><path d="M632 345C662 400 667 480 655 555M250 694L335 664L324 738C360 690 420 690 465 660M572 650C595 690 620 710 688 738L664 664L760 690" fill="none" style="stroke:var(--wing)" stroke-width="15"/>
+<rect x="165" y="764" width="612" height="66" rx="30"/><rect x="148" y="828" width="646" height="60" rx="20"/><path d="M200 797H470M185 858H630" fill="none" style="stroke:var(--wing)" stroke-width="13"/>
+<path d="M262 238C250 300 190 350 165 415C150 450 158 512 195 528C250 546 330 505 395 455C430 457 480 442 490 412L513 352C505 320 490 300 482 275L492 200C492 140 455 88 412 70C403 110 410 150 405 172z"/><path d="M186 82L268 160C274 180 300 175 292 150L287 92L332 134C345 150 365 138 358 115L368 62L400 158L262 240L224 180z"/>
+<path d="M500 272C445 265 425 290 415 330" fill="none" stroke-width="15"/><path d="M220 482C230 445 262 428 290 440L383 385C393 360 400 338 428 322C432 360 412 402 387 414L292 468C265 494 238 500 220 482zM168 418L218 386C214 416 200 424 192 444z" style="fill:var(--l);stroke:none"/><path d="M294 454L388 399" fill="none" style="stroke:var(--f)" stroke-width="20" stroke-dasharray="17 10" stroke-linecap="butt"/>
+<path d="M355 338C312 333 296 290 328 268C345 257 366 248 360 216C384 230 386 248 396 243C410 223 400 203 418 172C434 212 424 250 407 275C408 312 387 341 355 338z" style="fill:var(--soul);stroke:none"/><ellipse cx="353" cy="299" rx="19" ry="24" style="fill:#fff;stroke:none"/>
+<path d="M516 440C525 465 540 480 560 490C545 492 535 500 533 515L533 545L570 545C580 540 588 528 590 512C600 535 615 552 638 562C615 572 600 588 590 612C588 596 580 585 570 580L533 580L533 680C537 692 545 700 560 702C540 715 525 735 516 762C507 735 492 715 472 702C487 700 495 692 499 680L499 580L462 580C452 585 444 596 442 612C432 588 417 572 394 562C417 552 432 535 442 512C444 528 452 540 462 545L499 545L499 515C497 500 487 492 472 490C492 480 507 465 516 440z" style="fill:var(--soul);stroke:var(--soul)" stroke-width="30" opacity=".45"/><path d="M516 440C525 465 540 480 560 490C545 492 535 500 533 515L533 545L570 545C580 540 588 528 590 512C600 535 615 552 638 562C615 572 600 588 590 612C588 596 580 585 570 580L533 580L533 680C537 692 545 700 560 702C540 715 525 735 516 762C507 735 492 715 472 702C487 700 495 692 499 680L499 580L462 580C452 585 444 596 442 612C432 588 417 572 394 562C417 552 432 535 442 512C444 528 452 540 462 545L499 545L499 515C497 500 487 492 472 490C492 480 507 465 516 440z" style="fill:var(--holy);stroke:none"/></g>
+<g id="p8" stroke-width="1.300"><circle cx="24" cy="22.5" r="15.5"/><path d="M24.0 16.7L29.5 20.7L27.4 27.2L20.6 27.2L18.5 20.7z"/><path d="M24.0 16.7L24.0 11.9M29.5 20.7L34.1 19.2M27.4 27.2L30.2 31.1M20.6 27.2L17.8 31.1M18.5 20.7L13.9 19.2M28.7 10.8L33.7 14.4M36.6 23.4L34.7 29.2M27.0 34.7L21.0 34.7M13.3 29.2L11.4 23.4M14.3 14.4L19.3 10.8" fill="none"/><path d="M24.0 12.1L28.6 11.0L28.5 7.7A15.5 15.5 0 0 0 19.5 7.7L19.4 11.0z"/><path d="M33.9 19.3L36.4 23.4L39.5 22.2A15.5 15.5 0 0 0 36.7 13.6L33.5 14.5z"/><path d="M30.1 30.9L27.0 34.5L29.0 37.2A15.5 15.5 0 0 0 36.4 31.8L34.5 29.1z"/><path d="M17.9 30.9L13.5 29.1L11.6 31.8A15.5 15.5 0 0 0 19.0 37.2L21.0 34.5z"/><path d="M14.1 19.3L14.5 14.5L11.3 13.6A15.5 15.5 0 0 0 8.5 22.2L11.6 23.4z"/></g>
+</defs></svg>
+<main>
+<header><h1>변형 체스</h1><p id="status" role="status"></p><p id="why"></p><button id="again" type="button" hidden>재대결</button></header>
+<form id="opts">
+<fieldset id="opp"><legend>상대</legend>
+<label><input type="radio" name="mode" id="m-easy" value="easy">AI 쉬움</label><label><input type="radio" name="mode" id="m-mid" value="mid">AI 보통</label><label><input type="radio" name="mode" id="m-hard" value="hard">AI 어려움</label><label><input type="radio" name="mode" id="m-friend" value="friend">친구</label><label><input type="radio" name="mode" id="m-watch" value="watch">AI끼리</label></fieldset>
+<fieldset id="col"><legend>내 말</legend>
+<label><input type="radio" name="me" id="c-w" value="1">백 (먼저)</label><label><input type="radio" name="me" id="c-b" value="-1">흑</label></fieldset>
+<fieldset id="col4"><legend>내 말</legend><label><input type="radio" name="seat" id="s-0" value="0">백</label><label><input type="radio" name="seat" id="s-1" value="1">초록</label><label><input type="radio" name="seat" id="s-2" value="2">흑</label><label><input type="radio" name="seat" id="s-3" value="3">파랑</label></fieldset>
+<div id="duo"><label for="duo-w">백 AI<select id="duo-w"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><label for="duo-b">흑 AI<select id="duo-b"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><label class="q" for="q-0">백 AI<select id="q-0"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><label class="q" for="q-1">초록 AI<select id="q-1"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><label class="q" for="q-2">흑 AI<select id="q-2"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><label class="q" for="q-3">파랑 AI<select id="q-3"><option value="easy">쉬움</option><option value="mid">보통</option><option value="hard">어려움</option></select></label><button id="pause" type="button"></button></div>
+</form>
+<section id="table" aria-label="체스판"><div class="strip" id="top"></div><div id="scroll"><div id="board"></div></div><div class="strip" id="bot"></div></section>
+<section id="log" aria-label="기보와 조작"><div class="acts"><button id="undo">무르기</button><button id="flip">뒤집기</button><button id="new">새 게임</button><button id="zoom" type="button">크게 보기</button></div><div id="giant" data-mod="giant"><p id="info"></p><button id="summon" type="button"></button></div><ol id="moves" tabindex="0" aria-label="기보"></ol>
+<details id="rules"><summary id="which"></summary>
+<ul data-mod="four">
+<li><b>4인 십자:</b> 백, 초록, 흑, 파랑이 시계 방향으로 한 수씩 둡니다. 마지막까지 남은 한 사람이 이깁니다.</li>
+<li>자기 차례가 왔을 때 체크인데 피할 수가 없으면 탈락합니다. 남이 길을 열어 줘서 킹이 그대로 잡혀도 탈락합니다.</li>
+<li>탈락한 사람의 말은 회색으로 굳습니다. 움직이지도 노리지도 않지만 길을 막고, 잡을 수 있습니다.</li>
+<li>폰은 첫 수에 자기 땅 끝까지 여섯 칸을 갈 수 있습니다. 전장을 건너 남의 땅을 밟으면 승진합니다. 앙파상은 없습니다.</li>
+<li>체크가 아닌데 둘 수가 없으면 한 번 쉽니다. 둘만 남았을 때는 무승부입니다.</li>
+<li>같은 자리가 세 번 나오거나, 모두 합쳐 200수 동안 아무도 잡지 않고 폰도 밀지 않으면 무승부입니다.</li></ul>
+<ul data-mod="big">
+<li><b>16×16:</b> 가운데 여덟 열(e~l)은 보통 체스와 똑같이 놓이고, 양옆에 룩·나이트·비숍·나이트가 더 섭니다. 한쪽에 32개씩입니다.</li>
+<li>폰은 첫 수에 한 칸부터 여섯 칸까지 갑니다. 그 뒤로는 한 칸씩입니다.</li>
+<li>앙파상은 폰이 뛰면서 지나친 칸 어디서든 됩니다. 바로 다음 수에만 할 수 있습니다.</li>
+<li>캐슬링은 킹과 가까운 안쪽 두 룩(e, l)과 합니다.</li>
+<li>아무도 잡지 않고 폰도 움직이지 않은 채 100수씩 두면 무승부입니다.</li></ul>
+<ul data-mod="dozer">
+<li><b>dozer:</b> 바로 앞줄의 다섯 칸으로만 갑니다. c3에 있으면 a4, b4, c4, d4, e4입니다. 사이에 있는 말은 뛰어넘고, 그 칸의 상대는 잡습니다.</li>
+<li>옆이나 뒤로는 못 갑니다. 끝줄에 닿으면 승진하지 않고 그 자리에 남습니다.</li>
+<li>시작 위치는 게임 만들기에서 정합니다. 양쪽에 몇 개든 놓을 수 있습니다.</li>
+<li data-mod="ball">dozer도 ball을 차고, 패스를 받을 수 있습니다.</li></ul>
+<ul data-mod="commander">
+<li><b>기사단장:</b> 나이트처럼 움직이고, 앞으로 두 칸이나 세 칸도 갑니다. 어느 쪽이든 사이에 있는 말은 뛰어넘고, 도착한 칸의 상대를 잡습니다.</li>
+<li><b>레퀴엠나이트:</b> 내 폰과 나이트가 하나도 남지 않으면 그 순간 기사단장이 변합니다. 잡혀도, 거신병에게 바쳐도, 승진해도 없어진 것으로 칩니다. 한 번 변하면 돌아오지 않습니다.</li>
+<li>레퀴엠나이트는 나이트와 룩처럼 움직입니다. 룩처럼 갈 때는 아무것도 막지 못하고, 지나간 칸의 상대를 모두 잡습니다. 내 말은 다치지 않지만, 내 말이 있는 칸에 설 수는 없습니다.</li>
+<li>레퀴엠나이트와 같은 줄에 있는 킹은 사이에 무엇이 있어도 체크입니다.</li>
+<li>상대의 마지막 폰이나 나이트를 잡을 때 조심하세요. 변한 레퀴엠나이트가 내 킹을 바로 노리게 되면 그 수는 둘 수 없습니다.</li>
+<li data-mod="ball">기사단장도 ball을 차고, 패스를 받습니다. 레퀴엠나이트는 ball을 지나갈 수 있지만 잡지는 못합니다.</li>
+<li data-mod="giant">레퀴엠나이트는 한 줄로 선 거신병의 다리를 한꺼번에 잡을 수 있습니다.</li>
+<li data-mod="atomic">레퀴엠나이트가 지나가며 잡으면 잡은 칸마다 폭발합니다. 도착한 칸이 폭발에 들면 레퀴엠나이트도 사라집니다.</li></ul>
+<ul data-mod="ball">
+<li><b>ball:</b> 따로 옮기지 않으면 판 가운데(8×8은 e5, 16×16은 i9, 4인은 m12)에서 시작하는 회색 중립 기물입니다. 누구의 말도 아니고, 길을 막습니다.</li>
+<li>ball에 붙어 있는 말은 자기 반대편으로 ball을 찹니다. 차면 한 턴을 쓰고, 찬 말은 제자리에 있습니다.</li>
+<li><b>끝까지 차기:</b> 말을 고르고 ball을 누르세요. 처음 만나는 상대 말 하나를 먹고 그 자리에 멈춥니다. 내 말은 먹지 않고 그 앞에 멈추고, 아무도 없으면 판 끝에 멈춥니다.</li>
+<li><b>패스:</b> ball이 지나가는 길에 내 말의 바로 앞 칸(폰이 가는 쪽)이 있으면 거기 세울 수 있습니다. 노란 점을 누르세요. 거신병은 패스를 받지 못합니다.</li>
+<li>나갈 곳이 없으면 찰 수 없습니다. 구석에 박힌 ball은 못 씁니다.</li>
+<li>상대가 찬 ball에 킹이 맞을 수 있으면 체크입니다.</li>
+<li>ball은 거신병만 밟아서 없앨 수 있습니다. 거신병은 ball을 차지 못합니다.</li></ul>
+<ul data-mod="giant">
+<li><b>거신병:</b> 저마다 5턴씩 둔 뒤부터, <span data-mod="small">폰 8개와 나이트 하나를</span><span data-mod="big">폰 16개와 나이트 둘을</span> 바쳐 소환합니다. 소환은 한 턴을 쓰고, 한 판에 한 번만 됩니다.</li>
+<li data-mod="big">16×16에서는 두 배로 바칩니다. 두 번째 나이트는 세울 자리에서 가장 가까운 나이트입니다. 거신병은 한 번에 다섯 칸까지만 갑니다.</li>
+<li data-mod="four">4인에서도 거신병은 한 번에 다섯 칸까지만 갑니다. 주인이 탈락하면 회색으로 남지 않고 무너져 사라집니다.</li>
+<li data-mod="gentle">상대 킹이 바로 체크되는 자리에는 소환할 수 없습니다.</li>
+<li>내 진영 네 줄 안에서 가로로 이어진 빈 세 칸에 세웁니다. 바친 말이 있던 칸도 됩니다.</li>
+<li>폰이 하나라도 잡히면 소환할 수 없습니다.</li>
+<li>세 다리가 함께 룩처럼 움직입니다. 무엇이든 뛰어넘고, 지나간 칸과 도착한 칸의 말은 아군이라도 모두 먹습니다.</li>
+<li>거신병이 닿는 곳의 킹은 체크이고, 다른 말로 막을 수 없습니다. 내 킹을 밟는 수는 둘 수 없습니다.</li>
+<li>다리는 한 번에 하나씩 잡힙니다. 셋을 다 잡으면 쓰러집니다.</li>
+<li data-mod="rise"><b>회복:</b> 소환하고 저마다 3턴씩 둔 뒤, <span data-mod="small">비숍 둘과 나이트 하나를</span><span data-mod="big">비숍 넷과 나이트 둘을</span> 바쳐 다리를 다시 세 개로 되돌립니다. 이때부터 대각선으로도 움직입니다. 회복도 한 턴을 씁니다.</li>
+<li data-mod="rise">새 다리는 남은 다리와 이어지는 빈칸에만 섭니다. 다리가 셋 다 있어도 대각선을 얻으려고 회복할 수 있습니다.</li></ul>
+<ul data-mod="atomic">
+<li><b>아토믹 체스:</b> 말이 말을 잡으면 잡은 자리를 가운데로 아홉 칸이 폭발합니다. 잡은 말, 잡힌 말, 그 안의 다른 말이 아군이라도 모두 사라집니다.</li>
+<li>폰은 옆에서 터지는 폭발에 휘말리지 않습니다. 하지만 폰이 말을 잡으면 똑같이 폭발하고, 그 폰도 사라집니다.</li>
+<li>킹은 자기도 터지므로 아무것도 잡을 수 없습니다. 내 킹이 터지는 수도 둘 수 없습니다.</li>
+<li data-mod="two">상대 킹을 폭발에 넣으면 바로 이깁니다. 내가 체크를 받는 중이어도 됩니다.</li>
+<li data-mod="four">상대 킹을 폭발에 넣으면 그 사람은 바로 탈락합니다. 한 번에 여럿이 탈락할 수도 있습니다.</li>
+<li>킹 옆의 말이 잡혀 킹이 터질 위험은 체크로 알려 주지 않습니다. 킹 옆을 조심하세요.</li>
+<li>두 킹이 붙어 있으면 서로 함께 터지므로 체크가 되지 않습니다.</li>
+<li data-mod="ball">ball이 말을 먹어도 그 자리에서 폭발합니다. ball은 터지지 않고 남습니다.</li>
+<li data-mod="giant">거신병은 먹은 칸마다 폭발을 일으키고, 폭발에 든 다리만 잘립니다. 소환과 회복은 폭발하지 않습니다.</li></ul></details></section>
+</main>
+<dialog id="promo" aria-labelledby="pt"><p id="pt">어떤 말로 승진할까요?</p><div></div></dialog>
+<dialog id="setup" aria-labelledby="st"><h2 id="st">게임 만들기</h2><p>판과, 이번 판에 넣을 기물과 기믹을 고르세요.</p><fieldset id="size"><legend>판</legend><label><input type="radio" name="size" id="z-8" value="8">8×8</label><label><input type="radio" name="size" id="z-16" value="16">16×16</label><label><input type="radio" name="size" id="z-24" value="24">4인 십자</label></fieldset><p id="cross" hidden>네 사람이 각자 8×8 땅에서 출발해 가운데 8×8에서 싸워요. 마지막까지 킹이 남은 사람이 이겨요.</p><div class="cols"><div id="mods"></div><section id="place" aria-labelledby="pl"><h3 id="pl">시작 위치</h3><p>기물을 고르고 칸을 누르면 놓여요. 말이 있는 칸이면 그 말을 대신하고, 놓은 기물을 다시 누르면 빠져요.</p><div id="kit"></div><div id="mini-box"><div id="mini"></div></div></section></div><p id="bad" role="alert"></p><div class="go"><button id="cancel" type="button">취소</button><button id="start" type="button">시작</button></div></dialog>
+
+<script id="engine">
+// 체스 규칙 + AI. 화면과 Web Worker, test.mjs가 같은 코드를 쓴다.
+// 판은 8x8 아니면 16x16. 칸 = 줄*32+열 (0 = 왼쪽 위), 말 = ±1..7 (폰 나이트 비숍 룩 퀸 킹 거신병다리, 백이 +), 수 = from | to<<9 | 승진<<18
+// 거신병: 이동은 from = 번호가 가장 작은 다리 (나머지도 같은 만큼 움직인다), 소환은 승진 자리에 7, from = 고른 나이트 (나머지는 cost가 고른다), to = 세 칸의 가운데
+// dozer는 9. 앞줄 다섯 칸으로만 뛰고, 끝줄에 닿으면 더 못 간다
+// 기사단장은 10. 나이트 자리와 앞 두 칸·세 칸으로 뛴다. 자기 폰과 나이트가 하나도 없는 동안은 레퀴엠나이트다 (말 번호는 그대로)
+// 축구공은 8 (편이 없다, 늘 양수). 차기는 승진 자리에 1, from = 차는 말, to = 공이 멈출 칸
+// 회복은 승진 자리에 6, from = 번호가 가장 작은 다리, to = 되찾은 세 칸의 가운데 (바치는 말은 cost가 고른다)
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const sqName=(s,N=8)=>'abcdefghijklmnop'[s&15]+(N-(s>>5));
+const SUMMON=7,SUMMON_PLY=10; // 양쪽이 5턴씩 둔 뒤부터
+// 공은 e5에서 시작한다. AI 어려움끼리 붙여 보니 d4는 백이 모두 이겼고, e5는 반반에 가까웠다
+const KICK=1,KICKOFF=100;
+const RISE=6,RISE_WAIT=6; // 회복: 소환한 턴부터 양쪽이 3턴씩 둔 뒤부터. 승진 자리 값이 RISE 이상이면 거신병 의식
+const LEVELS={easy:{depth:1,noise:150},mid:{depth:2,noise:40},hard:{ms:1500}};
+const Chess=(()=>{
+const VAL=[0,100,320,330,500,900,0,700,0,200,480],PHASE=[0,0,1,1,2,4,0,2,0,1,1],READY=300,REQUIEM=480,NONE=[],MATE=1e5,INF=1e6,STOP={};
+const DIR=[,,[-65,-63,-34,-30,30,34,63,65],[-33,-31,31,33],[-32,-1,1,32],[-33,-32,-31,-1,1,31,32,33],[-33,-32,-31,-1,1,31,32,33],,,[30,31,32,33,34],[-65,-63,-34,-30,30,34,63,65,64,96]]; // 9와 10은 흑이 가는 쪽, 백은 부호를 뒤집는다
+// 위치 점수 (백 기준, a~d열만 적고 좌우 대칭). 마지막은 종반 킹
+const PST=[,
+[0,0,0,0,50,50,50,50,10,10,20,30,5,5,10,25,0,0,0,20,5,-5,-10,0,5,10,10,-20,0,0,0,0],
+[-50,-40,-30,-30,-40,-20,0,0,-30,0,10,15,-30,5,15,20,-30,0,15,20,-30,5,10,15,-40,-20,0,5,-50,-40,-30,-30],
+[-20,-10,-10,-10,-10,0,0,0,-10,0,5,10,-10,5,5,10,-10,0,10,10,-10,10,10,10,-10,5,0,0,-20,-10,-10,-10],
+[0,0,0,0,5,10,10,10,-5,0,0,0,-5,0,0,0,-5,0,0,0,-5,0,0,0,-5,0,0,0,0,0,0,5],
+[-20,-10,-10,-5,-10,0,0,0,-10,0,5,5,-5,0,5,5,-5,0,5,5,-10,0,5,5,-10,0,0,0,-20,-10,-10,-5],
+[-30,-40,-40,-50,-30,-40,-40,-50,-30,-40,-40,-50,-30,-40,-40,-50,-20,-30,-30,-40,-10,-20,-20,-20,20,20,0,0,20,30,10,0],
+Array(32).fill(0),
+[-50,-40,-30,-20,-30,-20,-10,0,-30,-10,20,30,-30,-10,30,40,-30,-10,30,40,-30,-10,20,30,-30,-30,0,0,-50,-30,-30,-30],
+[-200,-200,-200,-200,-70,-60,-55,-55,-10,0,5,5,0,10,15,15,0,10,15,15,-5,5,10,10,-10,0,5,5,-10,-5,0,0]];
+PST[10]=PST[2];
+// 판 크기마다 다른 것: 칸 목록, 판 밖을 가리는 비트, 펼친 위치 점수, 말 값, 캐슬링 칸
+// 16x16은 가운데 여덟 열(e~l)이 보통 체스와 같으므로 킹의 위치 점수는 거기 맞추고, 나머지 말은 8x8 표를 두 배로 늘려 쓴다
+const SIZE=N=>{const SQ=[],T=PST.map(()=>new Int16Array(512)),CAS=new Uint8Array(512).fill(15),o=N/2-4,z=N-1<<5,big=N>8;
+ for(let r=0;r<N;r++)for(let f=0;f<N;f++){const s=r*32+f,g=f<N/2?f:N-1-f;SQ.push(s);
+  PST.forEach((p,t)=>{const king=t===6||t===8,y=!big?r:t===1?1+Math.round((r-1)*5/13):king&&r>12?r-8:r&&Math.max(1,Math.round(r*7/15));if(t!==1||r&&r<N-1)T[t][s]=p[y*4+(!big?g:king?Math.max(0,g-4):g>>1)]})}
+ CAS[z+o]=13;CAS[z+o+7]=14;CAS[z+o+4]=12;CAS[o]=7;CAS[o+7]=11;CAS[o+4]=3;
+ return{SQ,T,CAS,OFF:big?0x210:0x318,VAL:big?[0,100,290,370,570,1050,0,1000,0,170,420]:VAL,FULL:big?44:24}};
+const SIZES={8:SIZE(8),16:SIZE(16)};
+const Z=[1,2].map(k=>{let x=k*0x9E3779B9|0;return Int32Array.from({length:21*512+17},()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x})});
+const zCas=21*512;
+
+return function(fen=START,rules={}){
+const N=rules.size===16?16:8,{SQ,T,CAS,OFF,VAL,FULL}=SIZES[N],MIR=N-1<<5,LEAP=N>8?6:2,FAR=N>8?5:7,LIMIT=N>8?200:100; // LEAP: 폰이 첫 수에 갈 수 있는 칸 (가운데까지), LIMIT: 이만큼 잡지도 폰을 밀지도 않으면 무승부
+const pst=(t,s,c)=>T[t][c>0?s:s^MIR],name=s=>sqName(s,N);
+const gentle=!!rules.gentle,canGiant=rules.giant!==false,canHeal=rules.rise!==false,atomic=!!rules.atomic; // gentle: 소환하는 수로는 체크를 걸 수 없다
+// 의식에 바치는 수. 소환은 폰 p와 나이트 n, 회복은 비숍 b와 나이트 h. 16x16은 두 배. cheap은 16x16도 여덟 줄 판만큼 바치던 때 이미 소환해 둔 저장본만 쓴다
+const give=N>8&&!rules.cheap?{p:16,n:2,b:4,h:2}:{p:8,n:1,b:2,h:1};
+const b=new Int8Array(512),king={1:0,[-1]:0},legs={1:[],[-1]:[]},called={1:false,[-1]:false},num={1:new Uint8Array(11),[-1]:new Uint8Array(11)},born={1:-99,[-1]:-99},diag={1:false,[-1]:false}, // num: 말 종류별 개수, born: 소환한 때, diag: 회복해서 대각선도 간다
+st=[];
+let side=1,cas=0,ep=-1, // ep: 방금 여러 칸 뛴 상대 폰이 선 칸
+ half=0,h1=0,h2=0,score=0,phase=0,ply0=0,ball=-1;
+const flip=i=>{h1^=Z[0][i];h2^=Z[1][i]};
+const zi=p=>2*Math.abs(p)-(p>0); // 0은 앙파상 칸, 15는 ball
+const plays=p=>p>0&&p<7||p>8; // ball을 차고 받을 수 있는 내 말 (거신병과 ball은 아니다)
+const put=(s,p)=>{if(p===8){b[s]=8;ball=s;flip(15*512+s);return}
+ const t=Math.abs(p),c=Math.sign(p);b[s]=p;flip(zi(p)*512+s);phase+=PHASE[t];num[c][t]++;if(t===7)legs[c].push(s);if(t===6)king[c]=s;else score+=c*(VAL[t]+pst(t,s,c))};
+const take=s=>{if(s===ball){b[s]=0;ball=-1;flip(15*512+s);return}
+ const p=b[s],t=Math.abs(p),c=Math.sign(p);b[s]=0;flip(zi(p)*512+s);phase-=PHASE[t];num[c][t]--;if(t===7)legs[c].splice(legs[c].indexOf(s),1);if(t!==6)score-=c*(VAL[t]+pst(t,s,c))};
+{const [pos,tn,ca,e,hm,fm]=fen.split(' ');let s=0;
+for(const ch of pos.match(/\d+|./g)){if(ch==='/')s=(s&~31)+32;else if(+ch)s+=+ch;else{const t=' pnbrqkgodc'.indexOf(ch.toLowerCase());put(s++,ch<'a'||t===8?t:-t)}}
+if(tn==='b'){side=-1;flip(zCas+16)}
+called[1]=ca.includes('X')||!!legs[1].length;called[-1]=ca.includes('x')||!!legs[-1].length; // X x: 이미 소환함, Z z: 회복함
+diag[1]=ca.includes('Z');diag[-1]=ca.includes('z');
+[...'KQkq'].forEach((k,i)=>{if(ca.includes(k))cas|=1<<i});flip(zCas+cas);
+if(e&&e!=='-'){ep=(N-e.slice(1)+side)*32+'abcdefghijklmnop'.indexOf(e[0]);flip(ep)}
+half=+hm||0;ply0=((+fm||1)-1)*2+(side<0)}
+const ply=()=>ply0+st.length;
+
+// 앙파상: 상대 폰이 방금 지나친 칸인가
+const passed=t=>ep>=0&&(t&31)===(ep&31)&&(side>0?t>63&&t<ep:t>ep&&t<N-2<<5);
+// 거신병이 d 방향으로 갈 수 있는 최대 칸 수: 무엇이든 뛰어넘지만 판 밖과 자기 킹은 넘지 못한다
+const reach=(c,d)=>{let n=1;while(n<=FAR&&legs[c].every(l=>!(l+n*d&OFF)&&l+n*d!==king[c]))n++;return n-1};
+const stepOf=(f,t)=>32*Math.sign((t>>5)-(f>>5))+Math.sign((t&15)-(f&15));
+const requiem=c=>num[c][10]>0&&!num[c][1]&&!num[c][2]; // 폰과 나이트가 다 사라졌는가. 폰 없이 나이트가 다시 생기지는 않으므로 한 번 변하면 그대로다
+const wide=m=>{const f=m&511,t=m>>9&511,a=Math.abs(b[f]);return a===7||a===10&&m>>18!==KICK&&(f>>5===t>>5||(f&15)===(t&15))&&requiem(side)}; // 지나간 칸까지 먹는 수인가 (거신병, 레퀴엠나이트의 룩 행마)
+function sweep(m){ // wide인 수 m이 먹는 말들 [칸, 말]. 거신병은 아군도 먹고, 레퀴엠나이트는 상대만 먹고 아군과 ball은 그냥 지나간다
+ const f=m&511,t=m>>9&511,d=stepOf(f,t),n=(t-f)/d,big=Math.abs(b[f])===7,L=big?legs[side]:[f],o=[];
+ for(const l of L)for(let i=1;i<=n;i++){const q=l+i*d;if(b[q]&&(big?!L.includes(q)&&!o.some(x=>x[0]===q):b[q]*side<0&&q!==ball))o.push([q,b[q]])}
+ return o}
+const gain=m=>atomic?net(m):sweep(m).reduce((n,[,p])=>n-Math.sign(p)*side*VAL[Math.abs(p)],0);
+
+// f의 말이 찬 공이 멈출 수 있는 칸들, 가까운 순서. 끝까지 차면 처음 만나는 상대를 먹고, 아군은 먹지 않고 그 앞(없으면 판 끝)에 선다.
+// 가는 길에 아군의 바로 앞 칸이 있으면 거기 세우는 패스도 된다 (거신병은 공을 못 차므로 받지도 않는다)
+const lands=f=>{const d=ball-f,c=Math.sign(b[f]),o=[];let q=ball+d;for(;!(q&OFF)&&!b[q];q+=d)o.push(q);
+ const hit=!(q&OFF)&&b[q]*c<0,mate=s=>plays(s+32*c&OFF?0:b[s+32*c]*c);
+ return[...o.filter((s,i)=>!hit&&i===o.length-1||mate(s)),...hit?[q]:[]]};
+const kickHits=(s,c)=>{ // c 편이 공을 차서 s 칸을 맞힐 수 있는가
+ const r=(s>>5)-(ball>>5),f=(s&15)-(ball&15);if(r&&f&&Math.abs(r)!==Math.abs(f)||!r&&!f)return false;
+ const d=stepOf(ball,s),p=ball-d&OFF?0:b[ball-d]*c;if(!plays(p))return false;
+ for(let q=ball+d;q!==s;q+=d)if(b[q])return false;return true};
+
+// 아토믹: 잡는 수를 두면 잡은 자리(지나가며 먹는 수는 먹은 칸마다)의 3x3이 폭발한다. 잡은 말과 폰이 아닌 말이 모두 사라지고 ball만 남는다
+const near=(x,y)=>Math.abs((x>>5)-(y>>5))<2&&Math.abs((x&15)-(y&15))<2;
+const ring=cs=>{const o=new Set();for(const c of cs)for(const d of [0,...DIR[5]])if(!(c+d&OFF))o.add(c+d);return o};
+const hits=m=>{const f=m&511,t=m>>9&511,k=m>>18;return k<RISE&&(wide(m)?sweep(m).length>0:!!b[t]||Math.abs(b[f])===1&&k!==KICK&&passed(t))}; // 잡는 수인가
+const blast=m=>ring(!atomic||!hits(m)?[]:wide(m)?sweep(m).map(x=>x[0]):[m>>9&511]);
+const net=m=>{const c=side,s0=score;make(m);const v=!num[c][6]?-1e6:!num[-c][6]?1e5:(score-s0)*c;unmake();return v}; // 폭발까지 친 손익
+
+const attacked=(s,c)=>{ // c 편이 s 칸의 킹을 노리는가
+ if(atomic&&near(s,king[c]))return false; // 킹끼리 붙어 있으면 잡는 순간 자기 킹도 터진다
+ for(const d of [31,33])if(!(s+c*d&OFF)&&b[s+c*d]===c)return true;
+ for(const d of DIR[2])if(!(s+d&OFF)&&(b[s+d]===2*c||b[s+d]===10*c))return true;
+ if(num[c][9])for(const d of DIR[9])if(!(s+c*d&OFF)&&b[s+c*d]===9*c)return true;
+ if(num[c][10]){if(requiem(c)){for(const d of DIR[4])for(let q=s+d;!(q&OFF);q+=d)if(b[q]===10*c)return true} // 레퀴엠나이트는 무엇으로도 막을 수 없다
+  else for(const d of [64,96])if(!(s+c*d&OFF)&&b[s+c*d]===10*c)return true}
+ for(let i=0;i<8;i++){const d=DIR[5][i],diag=d&1&&d!==1&&d!==-1;let q=s+d;
+  if(q&OFF)continue;if(b[q]===6*c)return true;
+  while(!(q&OFF)){const p=b[q]*c;if(p){if(p===5||p===(diag?3:4))return true;break}q+=d}}
+ for(const l of legs[c])if(l===s)return true;else if(l>>5===s>>5||(l&15)===(s&15)||diag[c]&&Math.abs((l>>5)-(s>>5))===Math.abs((l&15)-(s&15))){const d=stepOf(l,s);if(reach(c,d)>=(s-l)/d)return true}
+ return ball>=0&&kickHits(s,c)};
+const inCheck=()=>num[side][6]>0&&attacked(king[side],-side);
+const leftInCheck=()=>attacked(king[-side],side); // 방금 둔 쪽의 킹이 잡히는가
+const illegal=()=>atomic&&!(num[1][6]&&num[-1][6])?!num[-side][6]:leftInCheck()||gentle&&st[st.length-1].m>>18===SUMMON&&inCheck(); // 방금 둔 수가 반칙인가
+
+function gen(caps,deep){const o=[]; // deep: 읽는 중에는 넓은 판의 소환 자리를 다 펼치지 않는다
+ const pawn=(f,t,x)=>{const r=t>>5;if((r===0||r===N-1)&&!(x&&atomic))for(let q=5;q>1;q--)o.push(f|t<<9|q<<18);else o.push(f|t<<9)};
+ for(const f of SQ){
+  const p=b[f]*side;if(!plays(p))continue;
+  if(p>8){const mad=p===10&&requiem(side);for(const d of DIR[mad?2:p]){const t=f-side*d;if(!(t&OFF)&&t!==ball&&(b[t]?b[t]*side<0:!caps))o.push(f|t<<9)}
+   if(mad)for(const d of DIR[4]){let hit=false;for(let t=f+d;!(t&OFF);t+=d){if(b[t]*side>0||t===ball)continue;if(b[t])hit=true;if(hit||!caps)o.push(f|t<<9)}}
+   continue}
+  if(p===1){const u=f-32*side;
+   if(!b[u]){const r=u>>5;if(!caps||r===0||r===N-1)pawn(f,u);if(!caps&&f>>5===(side>0?N-2:1))for(let n=1,t=u-32*side;n<LEAP&&!b[t];n++,t-=32*side)o.push(f|t<<9)}
+   for(const t of [u-1,u+1])if(!(t&OFF)&&(b[t]*side<0&&t!==ball||passed(t)))pawn(f,t,true);continue}
+  for(const d of DIR[p]){let t=f+d;while(!(t&OFF)){const c=b[t]*side;if(c>0||t===ball||c<0&&p===6&&atomic)break;if(c<0||!caps)o.push(f|t<<9);if(c||p===2||p===6)break;t+=d}}
+  if(p===6&&!caps){const k=side>0?cas&3:cas>>2;
+   if(k&&!inCheck()){if(k&1&&!b[f+1]&&!b[f+2]&&!attacked(f+1,-side))o.push(f|f+2<<9);
+    if(k&2&&!b[f-1]&&!b[f-2]&&!b[f-3]&&!attacked(f-1,-side))o.push(f|f-2<<9)}}}
+ if(ball>=0)for(const d of DIR[5]){const f=ball-d,p=f&OFF?0:b[f]*side;if(!plays(p))continue; // 거신병은 차지 않고 밟는다
+  for(const t of lands(f))if(!caps||b[t])o.push(f|t<<9|KICK<<18)}
+ if(legs[side].length){const f=Math.min(...legs[side]);
+  for(const d of diag[side]?DIR[5]:DIR[4])for(let n=reach(side,d);n;n--){const m=f|f+n*d<<9;if(!caps||gain(m)>0)o.push(m)}}
+ if(!caps&&!deep&&canSummon()){const ok=(s,g,t)=>!b[s]||b[s]===side||s===g||b[s]===2*side&&cost(g|t<<9|SUMMON<<18).includes(s); // 바치는 말이 있던 칸도 쓸 수 있다 (세 칸에 선 폰은 늘 바치는 폰에 든다)
+  for(const g of SQ.filter(s=>b[s]===2*side).slice(0,num[side][2]>give.n?64:1)) // 나이트를 다 바칠 때는 누구를 골라도 같다
+   for(let r=side>0?N-4:0,e=r+4;r<e;r++)for(let c=r*32+1;c<r*32+N-1;c++)if(ok(c-1,g,c)&&ok(c,g,c)&&ok(c+1,g,c))o.push(g|c<<9|SUMMON<<18)}
+ if(!caps&&canRise()){const L=legs[side],f=Math.min(...L),z=Math.max(...L); // 남은 다리를 모두 품는 세 칸, 새 다리는 빈칸이나 바친 말의 자리에
+  for(let c=z-1;c<=f+1;c++)if((c&15)>0&&(c&15)<N-1&&!(c&OFF)){const g=cost(f|c<<9|RISE<<18);if([c-1,c,c+1].every(s=>!b[s]||L.includes(s)||g.includes(s)))o.push(f|c<<9|RISE<<18)}}
+ return o}
+// 의식에 바치는 말들의 칸: 소환은 고른 나이트와 가장 가까운 다른 나이트·폰, 회복은 가장 가까운 비숍과 나이트
+const closest=(t,p,n)=>SQ.filter(s=>b[s]===p*side).map(s=>[((s>>5)-(t>>5))**2+((s&15)-(t&15))**2,s]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).slice(0,n).map(x=>x[1]);
+const cost=m=>{const f=m&511,t=m>>9&511,g=give;return m>>18===SUMMON?[f,...closest(t,2,9).filter(s=>s!==f).slice(0,g.n-1),...closest(t,1,g.p)]:[...closest(t,3,g.b),...closest(t,2,g.h)]};
+const ready=c=>num[c][1]>=give.p&&num[c][2]>=give.n&&!called[c]; // 한 판에 한 번뿐이다
+const canSummon=()=>canGiant&&ready(side)&&ply()>=SUMMON_PLY;
+const canRise=()=>canHeal&&legs[side].length>0&&!diag[side]&&num[side][3]>=give.b&&num[side][2]>=give.h&&ply()>=born[side]+RISE_WAIT;
+
+function make(m){const f=m&511,t=m>>9&511,k=m>>18,p=b[f],a=Math.abs(p),w=wide(m);let took=NONE,grew=NONE;
+ const old=[cas,ep,half,h1,h2];
+ if(k===SUMMON){took=cost(m).map(s=>[s,b[s]]);
+  for(const [s] of took)take(s);for(let s=t-1;s<=t+1;s++)put(s,7*side);called[side]=true;born[side]=ply()}
+ else if(k===RISE){took=cost(m).map(s=>[s,b[s]]);
+  for(const [s] of took)take(s);grew=[t-1,t,t+1].filter(s=>!b[s]);for(const s of grew)put(s,p);diag[side]=true}
+ else if(k===KICK){grew=[ball];if(b[t]){took=[[t,b[t]]];take(t)}take(ball);put(t,8)}
+ else if(a===7){const L=[...legs[side]];took=sweep(m);
+  for(const l of L)take(l);for(const [s] of took)take(s);for(const l of L)put(l+t-f,p)}
+ else{const x=a===1&&passed(t)?ep:t;if(w)took=sweep(m);else if(b[x])took=[[x,b[x]]];for(const [s] of took)take(s);
+  take(f);put(t,k?side*k:p);
+  if(a===6&&Math.abs(t-f)===2){const r=t>f?f+3:f-4;take(r);put((f+t)/2,4*side)}}
+ let boom=NONE,core=NONE;
+ if(atomic&&took.length&&k<RISE){core=w?took.map(x=>x[0]):[t];boom=[];
+  for(const s of ring(core)){const q=Math.abs(b[s]);if(q&&q!==8&&(q>1||s===t)){boom.push([s,b[s]]);take(s)}}}
+ st.push({m,p,took,grew,boom,core,old});
+ flip(zCas+cas);if(k===SUMMON)cas&=CAS[f];else if(a!==7&&k!==KICK)cas&=CAS[f]&CAS[t];for(const [s] of took)cas&=CAS[s];for(const [s] of boom)cas&=CAS[s];flip(zCas+cas);
+ if(ep>=0)flip(ep);ep=-1;
+ // 실제로 잡을 상대 폰이 옆에 있을 때만 앙파상 칸을 기록해야 3회 반복 판정이 맞다
+ if(a===1&&!k&&Math.abs(t-f)>33)for(let q=f-32*side;q!==t;q-=32*side)if([q-1,q+1].some(s=>!(s&OFF)&&b[s-32*side]===-side)){ep=t;flip(ep);break}
+ half=took.length||k!==KICK&&(a===1||k)?0:half+1;side=-side;flip(zCas+16)}
+function unmake(){const {m,p,took,grew,boom,old}=st.pop(),f=m&511,t=m>>9&511,k=m>>18;side=-side;for(const [s,q] of boom)put(s,q);
+ if(k===SUMMON){for(let s=t-1;s<=t+1;s++)take(s);called[side]=false;born[side]=-99}
+ else if(k===RISE){for(const s of grew)take(s);diag[side]=false}
+ else if(k===KICK){take(t);put(grew[0],8)}
+ else if(Math.abs(p)===7){const L=[...legs[side]];for(const l of L)take(l);for(const l of L)put(l-t+f,p)}
+ else{take(t);put(f,p);if(Math.abs(p)===6&&Math.abs(t-f)===2){take((f+t)/2);put(t>f?f+3:f-4,4*side)}}
+ for(const [s,q] of took)put(s,q);[cas,ep,half,h1,h2]=old;return m}
+
+const legal=()=>gen().filter(m=>{make(m);const ok=!illegal();unmake();return ok});
+// 소환이나 회복이 풀리기 전후는 같은 배치라도 둘 수 있는 수가 달라 반복으로 치지 않는다
+const reps=()=>{let n=0;const from=p=>ply()>=p?p-ply0:0,lo=Math.max(0,st.length-half,from(SUMMON_PLY),from(born[1]+RISE_WAIT),from(born[-1]+RISE_WAIT));for(let i=st.length-4;i>=lo;i-=2)if(st[i].old[3]===h1&&st[i].old[4]===h2)n++;return n};
+function bare(){ // 메이트가 불가능한 기물만 남았는가
+ if(phase>2)return false;let minor=[],n=0;
+ for(const s of SQ)if(b[s]){const t=Math.abs(b[s]);if(t===1||t>3&&t!==6&&t!==8)return false;if(t<6){n++;minor.push(b[s]*10+((s>>5)+s&1)*Math.sign(b[s]))}}
+ if(n&&ball>=0)return false; // 공으로 메이트할 수도 있다
+ return n<2||!atomic&&minor.every(v=>Math.abs(v/10|0)===3)&&Math.abs(minor[0])===Math.abs(minor[1])&&minor[0]!==minor[1]}
+function result(){if(atomic&&!num[side][6])return'boom';if(!legal().length)return inCheck()?'mate':'stale';return bare()?'bare':half>=LIMIT?'fifty':reps()>1?'three':''}
+
+// 체크메이트 설명용: 킹이나 킹이 갈 수 있는 칸을 노리는 상대 말들의 칸
+function guards(){const o=new Set(),me=side,scan=()=>{for(const m of gen()){if(m>>18>=RISE)continue;const f=m&511,k=king[-side];
+  if(Math.abs(b[f])===7){if(sweep(m).some(x=>x[0]===k))legs[side].forEach(l=>o.add(l))}else if((m>>9&511)===k){o.add(f);if(m>>18===KICK)o.add(ball)}}};
+ side=-me;scan();side=me;
+ for(const m of gen())if((m&511)===king[me]&&!(m>>18)){make(m);scan();unmake()}
+ return o}
+
+function san(m){const f=m&511,t=m>>9&511,a=Math.abs(b[f]);let s;
+ if(m>>18===SUMMON)s=`${['','','N','B','R','Q'][a]}${name(f)}=G@${name(t)}`;
+ else if(m>>18===KICK)s=`ball${b[t]?'x':'-'}${name(t)}`; // 방향이 곧 찬 말을 알려 주므로 도착 칸만 적는다
+ else if(m>>18===RISE)s=`G*${name(t)}`;
+ else if(a===7)s=`G${name(f)}${sweep(m).length?'x':'-'}${name(t)}`;
+ else if(a===6&&Math.abs(t-f)===2)s=t>f?'O-O':'O-O-O';
+ else{const x=hits(m)?'x':'';s=['','','N','B','R','Q','K',,,'D','C'][a];
+  if(a===1)s=x&&name(f)[0];
+  else{const o=legal().map(n=>n&511).filter((g,i,l)=>g!==f&&b[g]===b[f]&&legal().includes(g|t<<9)&&l.indexOf(g)===i);
+   if(o.length)s+=o.every(g=>(g&15)!==(f&15))?name(f)[0]:o.every(g=>g>>5!==f>>5)?name(f).slice(1):name(f)}
+  s+=x+name(t)+(m>>18?'='+'  NBRQ'[m>>18]:'')}
+ make(m);if(!num[side][6])s+='#';else if(inCheck())s+=legal().length?'+':'#';unmake();return s}
+
+// ---- AI: 알파베타 + 반복 심화 + 정지 탐색
+let nodes=0,until=Infinity,quiet=true,kill=[],hist;
+// 아토믹의 형세: 킹 둘레 여덟 칸이 얼마나 노려지는가. 거기 선 자기 말이 잡히면 킹이 바로 터지므로 크게, 빈칸은 작게 친다
+const prey=(c,d)=>{const s=king[c]+d;return!(s&OFF)&&s!==ball&&b[s]*c>0};
+const heat=c=>{let n=0;for(const d of DIR[5])if(!(king[c]+d&OFF)&&attacked(king[c]+d,-c))n+=prey(c,d)?75:15;return n};
+const lit=c=>DIR[5].some(d=>prey(c,d)&&attacked(king[c]+d,-c)); // 다음 수에 킹이 터질 수 있는가
+function evaluate(){const e=FULL-Math.min(FULL,phase),w=king[1],k=king[-1];
+ let v=score+((pst(6,w,1)-pst(6,k,-1))*(FULL-e)+(pst(8,w,1)-pst(8,k,-1))*e)/FULL+READY*(ready(1)-ready(-1))+250*(diag[1]*legs[1].length-diag[-1]*legs[-1].length)+REQUIEM*(requiem(1)*num[1][10]-requiem(-1)*num[-1][10]);
+ // 상대에게 킹만 남다시피 하면 구석으로 몰고 킹을 붙인다 (이게 없으면 룩 종반을 못 끝낸다)
+ if(phase<9&&Math.abs(score)>350){const win=Math.sign(score),l=king[-win],o=king[win],f=l&15,r=l>>5;
+  v+=win*(12*(Math.max(N/2-1-f,f-N/2)+Math.max(N/2-1-r,r-N/2))-(atomic?-5:5)*(Math.abs(f-(o&15))+Math.abs(r-(o>>5))))}
+ if(atomic)v+=heat(-1)-heat(1);
+ return v*side}
+function order(ms,ply){const k=kill[ply],key=m=>{const f=m&511,t=m>>9&511,c=Math.abs(b[t]);
+  if(atomic&&hits(m)){const g=net(m);return g>0?1e7+g*10:g-1e6}
+  if(m>>18===KICK)return c?1e7+VAL[c]*10:m===k?8e6:hist[m&262143];
+  if(m>>18>=RISE)return 8.5e6;if(wide(m)){const g=gain(m);if(g)return g>0?1e7+g*10:-1e6}
+  else if(c)return 1e7+VAL[c]*10-Math.abs(b[f]);return m>>18?9e6+(m>>18):m===k?8e6:hist[m&262143]};
+ return ms.map(m=>[key(m),m]).sort((x,y)=>y[0]-x[0])}
+const tick=()=>{if(!(++nodes&1023)&&performance.now()>until)throw STOP};
+function calm(al,be){tick();if(atomic&&!num[side][6])return 100-MATE;let v=evaluate();if(!quiet||v>=be)return v;if(v>al)al=v;
+ for(const [v0,m] of order(gen(true),99)){if(atomic&&v0<0)break;make(m);if(illegal()){unmake();continue}
+  const s=-calm(-be,-al);unmake();if(s>v){v=s;if(s>al)al=s;if(s>=be)break}}
+ return v}
+function search(d,al,be,ply){tick();if(atomic&&!num[side][6])return ply-MATE;if(half>=LIMIT||reps()||bare())return 0;
+ const chk=inCheck();if(chk&&ply<30||atomic&&quiet&&d<=0&&ply<8&&lit(side))d++; // 킹이 터질 위험이 남아 있으면 거기서 읽기를 멈추지 않는다
+ else if(d<=0&&quiet&&ply<4&&Math.abs(st[st.length-1].p)===10)d=1; // 기사단장은 여러 말을 한꺼번에 노리므로, 뛴 직후에는 한 수 더 읽는다
+ if(d<=0)return calm(al,be);
+ let best=-INF,n=0;
+ for(const [,m] of order(gen(false,N>8&&ply>1),ply)){make(m);if(illegal()){unmake();continue}
+  let s=n++?-search(d-1,-al-1,-al,ply+1):INF;if(s>al&&(n===1||s<be))s=-search(d-1,-be,-al,ply+1);
+  unmake();if(s>best){best=s;if(s>al)al=s;if(s>=be){if(!b[m>>9&511]){kill[ply]=m;hist[m&262143]+=d*d}break}}}
+ if(!n&&N>8&&ply>1&&legal().length)return evaluate(); // 펼치지 않은 소환만 남았다
+ return n?best:chk?ply-MATE:0}
+// 쉬움은 상대의 다음 수를 안 보지만, 기사단장이 얽힌 수만은 본다: 상대 기사단장이 잡거나 체크하는 수, 방금 뛴 내 기사단장이 잡히는 수
+function wary(v){const c=-side,n=num[c][10],mine=Math.abs(st[st.length-1].p)===10;if(v>MATE-99||!mine&&!num[side][10])return v;quiet=true;
+ for(const m of gen()){const his=Math.abs(b[m&511])===10;if(!his&&!mine)continue;const hit=his&&hits(m);make(m);
+  if((hit||mine&&num[c][10]<n||his&&(inCheck()||atomic&&!num[c][6]))&&!illegal())v=Math.min(v,search(0,-INF,INF,4));unmake()}
+ quiet=false;return v}
+function think(level){let {depth,noise,ms}=LEVELS[level];let root=legal();const n0=st.length;
+ if(N>8){const g=root.filter(m=>m>>18===SUMMON).map(m=>m&511),low=Math.min(...g.map(s=>pst(2,s,side)*512+s));root=root.filter(m=>m>>18!==SUMMON||pst(2,m&511,side)*512+(m&511)===low)} // 바칠 나이트는 가장 쓸모없는 하나만 따져 본다
+ for(let i=root.length;i>1;){const j=Math.random()*i--|0;[root[i],root[j]]=[root[j],root[i]]}
+ if(!depth&&n0<6&&!atomic){depth=3;noise=12} // 어려움도 첫 몇 수는 매번 조금씩 다르게. 아토믹은 초반에 승부가 나서 처음부터 깊이 읽는다
+ nodes=0;kill=[];hist=new Int32Array(262144);quiet=level!=='easy';until=depth?Infinity:performance.now()+ms;
+ let best=root[0],top=-INF;
+ if(depth){if(N>8){root=order(root,0).map(x=>x[1]);until=performance.now()+2000} // 넓은 판에서는 보통도 오래 걸릴 수 있어 2초에서 끊는다
+  try{for(const m of root){make(m);let v=-search(depth-1,-INF,INF,1);if(!quiet)v=wary(v);v+=Math.random()*noise;unmake();if(v>top){top=v;best=m}}}catch(e){if(e!==STOP)throw e;while(st.length>n0)unmake()}return best}
+ try{for(let d=1;d<40;d++){let al=-INF;
+  for(const m of [...root]){make(m);let v=al>-INF?-search(d-1,-al-1,-al,1):INF;if(v>al)v=-search(d-1,-INF,-al,1);unmake();
+   if(v>al){al=v;best=m}}
+  root.splice(root.indexOf(best),1);root.unshift(best);
+  if(root.length<2||Math.abs(al)>MATE-99)break}}
+ catch(e){if(e!==STOP)throw e;while(st.length>n0)unmake()}
+ return best}
+
+return{N,give,b,cost,legs,called,num,born,diag,guards,requiem,wide,sweep,blast,make,unmake,legal,result,san,inCheck,think,evaluate,
+ three:m=>[-1,0,1].map(d=>(m>>9&511)+d),leg:(l,m,back)=>l+((m>>9&511)-(m&511))*(back?-1:1),trail:m=>{const e=m>>9&511,d=stepOf(ball,e),o=[];for(let q=ball+d;q!==e;q+=d)o.push(q);return o}, // 의식으로 세우는 세 칸, 거신병 이동에서 다리 하나가 가는(back: 떠난) 칸, 찬 ball이 지나가는 칸
+ get side(){return side},get ball(){return ball},get exposed(){return leftInCheck()},get king(){return king[side]},get log(){return st},get key(){return[side,cas,ep,half,h1,h2,score,phase,called[1],called[-1],diag[1],diag[-1]].join()}}}})();
+// 4인 십자판. 24x24에서 네 귀퉁이 8x8을 뺀 320칸: 가운데 8x8이 전장, 팔 하나가 한 사람의 땅
+// 사람은 0 아래, 1 왼쪽, 2 위, 3 오른쪽 (시계 방향으로 둔다). 칸 = 0..319, 말 = 사람*16 + 종류(두 사람 판과 같은 번호), 탈락한 사람의 말은 사람 자리에 4, ball은 88. 수의 모양은 두 사람 판과 같다
+const CROSS=(()=>{const F=[[-1,0],[0,1],[1,0],[0,-1]],R=[[0,1],[1,0],[0,-1],[-1,0]],L=[[23,8],[8,0],[0,15],[15,23]]; // 사람마다 앞, 오른쪽, 왼쪽 룩의 자리
+ const id=new Int16Array(576).fill(-1),xy=[];for(let r=0;r<24;r++)for(let f=0;f<24;f++)if(r>7&&r<16||f>7&&f<16){id[r*24+f]=xy.length;xy.push([r,f])}
+ const at=(r,f)=>r<0||f<0||r>23||f>23?-1:id[r*24+f],each=fn=>xy.map(([r,f])=>fn(r,f)),ok=l=>l.filter(t=>t>=0);
+ const seat=(c,i,j)=>at(L[c][0]+i*R[c][0]+j*F[c][0],L[c][1]+i*R[c][1]+j*F[c][1]); // c가 앉아서 볼 때 오른쪽으로 i, 앞으로 j
+ const from=js=>F.map(([y,x],c)=>each((r,f)=>ok(js.map(([i,j])=>at(r+y*j+R[c][0]*i,f+x*j+R[c][1]*i))))); // c가 볼 때 [오른쪽, 앞]으로 떨어진 칸들
+ const arm=each((r,f)=>r>15?0:f<8?1:r<8?2:f>15?3:4),ALL=[[-1,0],[0,1],[1,0],[0,-1],[-1,1],[1,1],[1,-1],[-1,-1]],DIR=[7,0,4,3,-1,1,6,2,5];
+ const ray=ALL.map(([y,x])=>each((r,f)=>{const o=[];for(let i=1,t;(t=at(r+y*i,f+x*i))>=0;i++)o.push(t);return o})); // 0~3 룩, 4~7 비숍
+ // f에서 t로 곧게 갈 수 있으면 방향*32+칸 수, 아니면 -1 (귀퉁이를 건너뛰는 줄은 곧은 길이 아니다)
+ const way=(f,t)=>{const y=xy[t][0]-xy[f][0],x=xy[t][1]-xy[f][1],n=Math.max(Math.abs(y),Math.abs(x)),d=DIR[Math.sign(y)*3+Math.sign(x)+4];return n&&(!y||!x||Math.abs(y)===Math.abs(x))&&ray[d][f][n-1]===t?d*32+n:-1};
+ return{id,xy,arm,seat,ray,way,name:s=>'abcdefghijklmnopqrstuvwx'[xy[s][1]]+(24-xy[s][0]),
+  near:each((r,f)=>ok(ALL.map(([y,x])=>at(r+y,f+x)))),hop:each((r,f)=>ok([[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].map(([y,x])=>at(r+y,f+x)))),
+  fwd:F.map(([y,x])=>each((r,f)=>at(r+y,f+x))),cap:from([[-1,1],[1,1]]),hit:from([[-1,-1],[1,-1]]), // hit: 그 칸을 노리는 c의 폰이 설 자리. 아래의 driven, lunged도 같다
+  drive:from([-2,-1,0,1,2].map(i=>[i,1])),driven:from([-2,-1,0,1,2].map(i=>[i,-1])),lunge:from([[0,2],[0,3]]),lunged:from([[0,-2],[0,-3]]),
+  row:R.map(([y,x])=>each((r,f)=>[at(r-y,f-x),at(r,f),at(r+y,f+x)]))}})(); // row: 그 칸을 가운데로 c의 거신병이 딛는 세 칸
+const Four=(()=>{
+const {xy,arm,seat,ray,way,near,hop,fwd,cap,hit,drive,driven,lunge,lunged,row,name}=CROSS,VAL=[0,100,300,350,550,1000,0,700,0,180,450],READY=300,REQUIEM=480,BALL=88,ONE=[],MATE=1e5,INF=1e6,STOP={};
+const LIMIT=200; // 모두 합쳐 이만큼 잡지도 폰을 밀지도 않으면 무승부
+const FAR=5,SOON=SUMMON_PLY/2,HEAL=RISE_WAIT/2,give={p:8,n:1,b:2,h:1}; // 거신병: 한 번에 다섯 칸까지, 자기가 다섯 번 둔 뒤부터 소환, 소환한 턴부터 세 번 둔 뒤부터 회복
+const H=i=>[0,1].map(k=>{let x=(i+1)*(k?0x9E3779B1:0x85EBCA6B)|0;for(let n=0;n<4;n++){x^=x<<13;x^=x>>>17;x^=x<<5;x=Math.imul(x,0x2545F491)}return x});
+const ZC=96*320,ZS=ZC+256,ZG=ZS+4,Z=Array.from({length:ZG+8},(_,i)=>H(i)),Z1=Int32Array.from(Z,x=>x[0]),Z2=Int32Array.from(Z,x=>x[1]);
+// 위치 점수: 가운데로 나올수록 좋고, 폰은 전장을 건널수록 값이 오른다. 킹은 제자리가 좋다. dozer는 물러설 수 없어 판 끝에 닿으면 쓸모가 없다
+const PST=[0,1,2,3].map(c=>[0,1,2,3,4,5,6,7,8,9,10].map(t=>{const o=new Int16Array(320);for(let i=-8;i<16;i++)for(let j=0;j<24;j++){const s=seat(c,i,j);if(s<0)continue;
+ const mid=Math.max(Math.abs(i-3.5),Math.abs(j-11.5));o[s]=t===1?(j<8?j*3:18+(j-7)*(j-7)*1.6)+(i>1&&i<6?6:0):t===2||t===10?70-9*mid:t===3?45-6*mid:t===4?20-2*mid:t===5?24-3*mid:t===6?(j?-12*Math.min(j,8):i===6||i===2?18:0):t===7?20-2*mid:t===9?(j<17?j*4:64-(j-16)*30)-(i<0||i>7?40:0):0}return o}));
+const HOME=[0,1,2,3].map(c=>new Set([0,1,2,3,4,5,6,7].map(i=>seat(c,i,1))));
+const CAS=new Uint8Array(320).fill(255);for(let c=0;c<4;c++){CAS[seat(c,7,0)]&=~(1<<c*2);CAS[seat(c,0,0)]&=~(2<<c*2);CAS[seat(c,4,0)]&=~(3<<c*2)}
+const opp=d=>d&4|d+2&3,span=(s,n)=>Math.hypot(xy[s][0]-xy[n][0],xy[s][1]-xy[n][1]);
+return function(rules={}){
+const canGiant=rules.giant===true,canHeal=rules.rise===true,gentle=rules.gentle===true,atomic=rules.atomic===true;
+const b=new Int8Array(320),king=[-1,-1,-1,-1],live=[true,true,true,true],mat=[0,0,0,0],st=[],num=[0,1,2,3].map(()=>new Uint8Array(11)),
+ legs=[[],[],[],[]],called=[false,false,false,false],diag=[false,false,false,false],born=[-99,-99,-99,-99],went=[0,0,0,0]; // went: 지금까지 둔 수, born: 소환할 때의 went
+let side=0,alive=4,cas=0,half=0,h1=0,h2=0,ball=-1;
+const flip=i=>{h1^=Z1[i];h2^=Z2[i]};
+const put=(s,p)=>{b[s]=p;flip(p*320+s);if(p===BALL){ball=s;return}const c=p>>4,t=p&15;if(c<4){mat[c]+=VAL[t]+PST[c][t][s];num[c][t]++;if(t===6)king[c]=s;else if(t===7)legs[c].push(s)}};
+const take=s=>{const p=b[s],c=p>>4,t=p&15;b[s]=0;flip(p*320+s);if(p===BALL)ball=-1;else if(c<4){mat[c]-=VAL[t]+PST[c][t][s];num[c][t]--;if(t===7)legs[c].splice(legs[c].indexOf(s),1)}};
+if(rules.setup){const u=rules.setup;for(const [s,p] of u.men)put(s,p);side=u.side||0;cas=u.cas||0;for(let c=0;c<4;c++){live[c]=num[c][6]>0;called[c]=legs[c].length>0||!!u.called?.[c];diag[c]=!!u.diag?.[c];if(called[c])born[c]=0;went[c]=u.went||0}alive=live.filter(Boolean).length}
+else{const g=new Map();for(let c=0;c<4;c++)[4,2,3,5,6,3,2,4].forEach((t,i)=>{g.set(seat(c,i,0),c*16+t);g.set(seat(c,i,1),c*16+1)});
+ for(const [k,t] of [['dozer',9],['commander',10]])for(const [s,c] of rules[k]||[])g.set(s,c*16+t);if(rules.ball>=0)g.set(rules.ball,BALL);
+ for(const [s,p] of g)put(s,p);for(let c=0;c<4;c++)for(const [i,k] of [[7,1],[0,2]])if(b[seat(c,i,0)]===c*16+4)cas|=k<<c*2}
+flip(ZC+cas);flip(ZS+side);
+
+const requiem=c=>num[c][10]>0&&!num[c][1]&&!num[c][2];
+const plays=(p,c)=>p>0&&p>>4===c&&(p&15)!==7; // ball을 차고 받을 수 있는 c의 말
+const reach=(c,d)=>{let n=FAR;for(const l of legs[c]){const r=ray[d][l];n=Math.min(n,r.length);for(let i=0;i<n;i++)if(r[i]===king[c])n=i}return n}; // c의 거신병이 d 방향으로 갈 수 있는 최대 칸 수: 판 밖과 자기 킹은 넘지 못한다
+const wide=m=>{const f=m&511,a=b[f]&15;if(a===7)return true;if(a!==10||m>>18===KICK||!requiem(b[f]>>4))return false;const w=way(f,m>>9&511);return w>=0&&w<128}; // 지나간 칸까지 먹는 수인가 (거신병, 레퀴엠나이트의 룩 행마)
+function sweep(m){const f=m&511,w=way(f,m>>9&511),d=w>>5,n=w&31,c=b[f]>>4,big=(b[f]&15)===7,L=big?legs[c]:[f],o=[]; // wide인 수가 먹는 말들 [칸, 말]
+ for(const l of L)for(let i=0;i<n;i++){const q=ray[d][l][i],p=b[q];if(p&&(big?!L.includes(q)&&!o.some(x=>x[0]===q):p>>4!==c&&p!==BALL))o.push([q,p])}
+ return o}
+// c가 ball을 d 방향으로 찰 때 멈출 수 있는 칸들. 규칙은 두 사람 판의 lands와 같다
+const lands=(d,c)=>{const o=[];let end=-1;for(const q of ray[d][ball]){if(b[q]){if(b[q]>>4!==c)end=q;break}o.push(q)}
+ const l=o.filter((s,i)=>{const k=fwd[c+2&3][s];return end<0&&i===o.length-1||k>=0&&plays(b[k],c)});if(end>=0)l.push(end);return l};
+const ring=cs=>{const o=new Set(cs);for(const c of cs)for(const s of near[c])o.add(s);return o};
+const hits=m=>m>>18<RISE&&(wide(m)?sweep(m).length>0:b[m>>9&511]>0);
+const blast=m=>!atomic||!hits(m)?new Set():ring(wide(m)?sweep(m).map(x=>x[0]):[m>>9&511]);
+
+// c의 킹이나 칸 s를 살아 있는 상대 누구든(by를 주면 그 사람만) 노리는가. 탈락한 말은 길만 막는다
+function attacked(s,c,by=-1){
+ const foe=o=>o!==c&&o<4&&(by<0||o===by)&&!(atomic&&near[s].includes(king[o])); // 아토믹에서 킹끼리 붙어 있으면 잡는 순간 자기 킹도 터진다
+ for(const t of hop[s]){const p=b[t],k=p&15;if((k===2||k===10)&&foe(p>>4))return true}
+ if(!atomic)for(const t of near[s])if((b[t]&15)===6&&foe(b[t]>>4))return true;
+ for(let d=0;d<8;d++)for(const t of ray[d][s]){const p=b[t];if(!p)continue;const k=p&15;if((k===5||k===(d<4?4:3))&&foe(p>>4))return true;break}
+ for(let o=0;o<4;o++)if(live[o]&&foe(o)){const n=num[o];
+  if(n[1])for(const t of hit[o][s])if(b[t]===o*16+1)return true;
+  if(n[9])for(const t of driven[o][s])if(b[t]===o*16+9)return true;
+  if(n[10]){if(requiem(o)){for(let d=0;d<4;d++)for(const t of ray[d][s])if(b[t]===o*16+10)return true}else for(const t of lunged[o][s])if(b[t]===o*16+10)return true}
+  if(n[7])for(const l of legs[o]){if(l===s)return true;const w=way(l,s);if(w>=0&&(w<128||diag[o])&&(w&31)<=reach(o,w>>5))return true}}
+ if(ball>=0&&ball!==s){const w=way(ball,s);if(w>=0){const k=ray[opp(w>>5)][ball][0],p=k===undefined?0:b[k];if(p&&(p&15)!==7&&foe(p>>4)){const r=ray[w>>5][ball];let i=0;while(r[i]!==s&&!b[r[i]])i++;if(r[i]===s)return true}}}
+ return false}
+// 이 수로 사라지는 말들의 손익 (두는 사람 기준). only를 주면 그 사람의 말만 이득으로 센다
+const worth=(q,c,only)=>q===BALL?0:q>>4===c?-VAL[q&15]:only>=0&&q>>4!==only?0:q>63?20:(q&15)===6?1e6:VAL[q&15];
+function gain(m,only=-1){const f=m&511,t=m>>9&511,c=side,w=wide(m);let v=0;const seen=w?sweep(m):b[t]?[[t,b[t]]]:ONE;for(const [,q] of seen)v+=worth(q,c,only);
+ if(atomic&&seen.length){const kick=m>>18===KICK,fire=ring(w?seen.map(x=>x[0]):[t]);for(const s of fire)if((b[s]&15)>1&&(kick||s!==f)&&!seen.some(x=>x[0]===s))v+=(b[s]&15)===6&&b[s]>>4===c?-1e6:worth(b[s],c,only);if(!kick&&fire.has(t)&&(b[f]&15)!==7)v-=VAL[b[f]&15]}
+ return v}
+// only: 이 사람이 손해를 보는 수만 (-1이면 모두). 잡는 수만 만들 때 쓴다. deep: 읽는 중에는 소환 자리를 다 펼치지 않는다
+function gen(caps,only=-1,deep=false){const o=[],c=side;
+ const pawn=(f,t,x)=>{if(arm[t]===4||arm[t]===c||x&&atomic)o.push(f|t<<9);else for(let k=5;k>(caps?4:1);k--)o.push(f|t<<9|k<<18)}; // 남의 땅을 밟으면 승진
+ const foe=t=>{const q=b[t];return q>0&&q>>4!==c&&q!==BALL&&(only<0||q>>4===only||atomic&&near[t].some(s=>b[s]>>4===only&&(b[s]&15)>1))};
+ const step=(f,t)=>{if(caps||b[t]?foe(t):true)o.push(f|t<<9)};
+ for(let f=0;f<320;f++){const p=b[f];if(!p||p>>4!==c)continue;const k=p&15;
+  if(k===1){for(const t of cap[c][f])if(foe(t))pawn(f,t,true);const u=fwd[c][f];
+   if(u>=0&&!b[u]&&(!caps||only<0&&arm[u]!==4&&arm[u]!==c)){pawn(f,u);if(!caps&&HOME[c].has(f))for(let n=1,t=fwd[c][u];n<6&&!b[t];n++,t=fwd[c][t])o.push(f|t<<9)}} // 첫 수는 자기 땅 끝까지
+  else if(k===2)for(const t of hop[f])step(f,t);
+  else if(k===6){for(const t of near[f])if(!atomic||!b[t])step(f,t)}
+  else if(k===9)for(const t of drive[c][f])step(f,t);
+  else if(k===10){for(const t of hop[f])step(f,t);
+   if(!requiem(c))for(const t of lunge[c][f])step(f,t);else for(let d=0;d<4;d++){let got=!caps;for(const t of ray[d][f]){if(b[t]>>4===c&&b[t]||b[t]===BALL)continue;if(foe(t))got=true;if(got)o.push(f|t<<9)}}}
+  else if(k<6)for(let d=k===3?4:0;d<(k===4?4:8);d++)for(const t of ray[d][f]){if(b[t]){if(foe(t))o.push(f|t<<9);break}if(!caps)o.push(f|t<<9)}
+  if(k===6&&!caps&&cas>>c*2&3&&!attacked(f,c)){const q=i=>seat(c,i,0);
+   if(cas>>c*2&1&&!b[q(5)]&&!b[q(6)]&&!attacked(q(5),c))o.push(f|q(6)<<9);if(cas>>c*2&2&&!b[q(3)]&&!b[q(2)]&&!b[q(1)]&&!attacked(q(3),c))o.push(f|q(2)<<9)}}
+ if(ball>=0)for(let d=0;d<8;d++){const f=ray[opp(d)][ball][0];if(f===undefined||!plays(b[f],c))continue;for(const t of lands(d,c))if(!caps||foe(t))o.push(f|t<<9|KICK<<18)}
+ if(legs[c].length){const f=Math.min(...legs[c]);for(let d=0;d<(diag[c]?8:4);d++)for(let n=reach(c,d);n;n--){const m=f|ray[d][f][n-1]<<9;if(!caps||gain(m,only)>0)o.push(m)}}
+ if(!caps&&!deep&&canSummon()){const men=[];for(let s=0;s<320;s++)if(b[s]===c*16+2)men.push(s); // 폰은 딱 여덟이라 모두 바친다
+  for(const g of men)for(let j=0;j<4;j++)for(let i=1;i<7;i++){const t=seat(c,i,j);if(row[c][t].every(s=>!b[s]||b[s]===c*16+1||s===g))o.push(g|t<<9|SUMMON<<18)}}
+ if(!caps&&canRise()){const L=legs[c],f=Math.min(...L);for(const t of row[c][L[0]])if(t>=0&&!row[c][t].includes(-1)&&L.every(l=>row[c][t].includes(l))){const m=f|t<<9|RISE<<18,g=cost(m);if(row[c][t].every(s=>!b[s]||L.includes(s)||g.includes(s)))o.push(m)}}
+ return o}
+const closest=(t,k,n)=>{const l=[];for(let s=0;s<320;s++)if(b[s]===side*16+k)l.push([span(s,t),s]);return l.sort((x,y)=>x[0]-y[0]||x[1]-y[1]).slice(0,n).map(x=>x[1])};
+const cost=m=>m>>18===SUMMON?[m&511,...closest(m>>9&511,1,give.p)]:[...closest(m>>9&511,3,give.b),...closest(m>>9&511,2,give.h)];
+const ready=c=>num[c][1]>=give.p&&num[c][2]>=give.n&&!called[c];
+const canSummon=()=>canGiant&&ready(side)&&went[side]>=SOON;
+const canRise=()=>canHeal&&legs[side].length>0&&!diag[side]&&num[side][3]>=give.b&&num[side][2]>=give.h&&went[side]>=born[side]+HEAL;
+
+const turn=()=>{flip(ZS+side);if(alive)do side=side+1&3;while(!live[side]);flip(ZS+side)};
+const setCas=v=>{if(v!==cas){flip(ZC+cas);cas=v;flip(ZC+cas)}};
+// c 탈락: 남은 말은 그 자리에서 회색으로 굳는다. 거신병은 무너져 사라진다
+function fall(c,u){const men=[];live[c]=false;alive--;for(let s=0;s<320;s++)if(b[s]&&b[s]>>4===c)men.push([s,b[s]]);for(const [s,p] of men){take(s);if((p&15)!==7)put(s,64|p&15)}setCas(cas&~(3<<c*2));half=0;u.fell.push({c,men})}
+const open=(m,p)=>{const u={m,p,took:ONE,c:side,fell:[],boom:ONE,core:ONE,grew:ONE,old:[cas,half,h1,h2,side]};st.push(u);return u};
+function mk(m){const f=m&511,t=m>>9&511,k=m>>18,p=b[f],a=p&15,c=side,u=open(m,p),w=k<RISE&&wide(m);let v=cas;
+ if(k>=RISE){u.took=cost(m).map(s=>[s,b[s]]);for(const [s] of u.took)take(s);u.grew=row[c][t].filter(s=>!b[s]);for(const s of u.grew)put(s,c*16+7);if(k===RISE)diag[c]=true;else{called[c]=true;born[c]=went[c]}}
+ else if(k===KICK){u.grew=[ball];if(b[t]){u.took=[[t,b[t]]];take(t)}take(ball);put(t,BALL)}
+ else if(a===7){const L=[...legs[c]],d=way(f,t),n=(d&31)-1;u.took=sweep(m);u.legs=L;for(const l of L)take(l);for(const [s] of u.took)take(s);for(const l of L)put(ray[d>>5][l][n],p)}
+ else{if(w)u.took=sweep(m);else if(b[t])u.took=[[t,b[t]]];for(const [s] of u.took)take(s);take(f);put(t,k?c*16+k:p);v&=CAS[f]&CAS[t];
+  if(a===6&&cas>>c*2&3&&f===seat(c,4,0)&&(t===seat(c,6,0)||t===seat(c,2,0))){const s=t===seat(c,6,0),r=seat(c,s?7:0,0);take(r);put(seat(c,s?5:3,0),c*16+4);u.rook=[r,seat(c,s?5:3,0)]}}
+ if(atomic&&u.took.length&&k<RISE){u.core=w?u.took.map(x=>x[0]):[t];u.boom=[];for(const s of ring(u.core)){const q=b[s]&15;if(q&&q!==8&&(q>1||s===t)){u.boom.push([s,b[s]]);take(s)}}for(const [s] of u.boom)v&=CAS[s]}
+ for(const [s] of u.took)v&=CAS[s];setCas(v);half=u.took.length||k!==KICK&&(a===1||k)?0:half+1;
+ went[c]++;if(canGiant){if(went[c]===SOON)flip(ZG+c*2);if(went[c]===born[c]+HEAL)flip(ZG+c*2+1)} // 소환이나 회복이 풀리기 전후는 같은 자리로 치지 않는다
+ for(const l of [u.took,u.boom])for(const [,q] of l)if((q&15)===6&&q<64)fall(q>>4,u); // 킹이 잡히거나 터지면 바로 탈락
+ turn()}
+const skip=dead=>{const u=open(-1,0);if(dead)fall(side,u);turn()}; // 둘 수가 없는 사람의 차례를 넘긴다
+function lift(u){for(const {c,men} of u.fell.splice(0).reverse()){for(const [s,p] of men){if((p&15)!==7)take(s);put(s,p)}live[c]=true;alive++}}
+function unmk(){const u=st.pop(),{m,p,took,old,c}=u;lift(u);
+ if(m>=0){const f=m&511,t=m>>9&511,k=m>>18;went[c]--;for(const [s,q] of u.boom)put(s,q);
+  if(k>=RISE){for(const s of u.grew)take(s);if(k===RISE)diag[c]=false;else{called[c]=false;born[c]=-99}}
+  else if(k===KICK){take(t);put(u.grew[0],BALL)}
+  else if((p&15)===7){for(const l of [...legs[c]])take(l);for(const l of u.legs)put(l,p)}
+  else{if(u.rook){take(u.rook[1]);put(u.rook[0],c*16+4)}take(t);put(f,p)}
+  for(const [s,q] of took)put(s,q)}
+ [cas,half,h1,h2,side]=old;return m}
+// 방금 c가 둔 수가 반칙인가: 내 킹이 터졌거나 잡힐 수 있다. gentle: 소환하는 수로는 체크를 걸 수 없다
+const bad=(c,m)=>!live[c]||attacked(king[c],c)||gentle&&m>>18===SUMMON&&live.some((v,o)=>v&&o!==c&&attacked(king[o],o,c));
+const fine=m=>{const c=side;mk(m);const ok=!bad(c,m);unmk();return ok};
+const legal=()=>alive<2?[]:gen().filter(fine),can=()=>gen(false,-1,true).some(fine)||canSummon()&&gen().some(fine);
+// 두고 나서 다음 사람을 본다. 체크인데 둘 수가 없으면 탈락, 체크가 아니면 (셋 이상 남았을 때) 한 번 쉰다
+function make(m){mk(m);const u=st[st.length-1];for(let rest=0;alive>1&&rest<alive&&!can();){if(attacked(king[side],side)){fall(side,u);turn();rest=0}else if(alive===2)break;else{turn();rest++}}}
+const reps=()=>{let n=0;for(let i=st.length-1,lo=Math.max(0,st.length-half);i>=lo;i--)if(st[i].old[2]===h1&&st[i].old[3]===h2)n++;return n};
+const bare=()=>{let n=0;for(let s=0;s<320;s++){const p=b[s],k=p&15;if(!p||p>63||k===6)continue;if(k!==2&&k!==3||++n>1||alive>2||ball>=0)return false}return true}; // 말이 남았으면 ball로 메이트할 수도 있다
+const result=()=>alive<2?'last':bare()?'bare':half>=LIMIT?'fifty':reps()>1?'three':can()?'':'stale';
+const san=m=>{const f=m&511,t=m>>9&511,k=m>>18,p=b[f]&15,c=side;let s;
+ if(k===SUMMON)s=`G@${name(t)}`;else if(k===RISE)s=`G*${name(t)}`;else if(k===KICK)s=`ball${b[t]?'x':'-'}${name(t)}`;else if(p===7)s=`G${name(f)}${hits(m)?'x':'-'}${name(t)}`;
+ else if(p===6&&!near[f].includes(t))s=t===seat(c,6,0)?'O-O':'O-O-O';else{const x=hits(m)?'x':'',same=p===1?[]:gen().filter(n=>n!==m&&!(n>>18)&&(n>>9&511)===t&&b[n&511]===b[f]);
+  s=(p===1?x&&name(f)[0]:['N','B','R','Q','K',,,'D','C'][p-2]+(same.length?name(f):''))+x+name(t)+(k?'='+'  NBRQ'[k]:'')}
+ make(m);const u=st[st.length-1];s+=u.fell.length?'#':live.some((v,o)=>v&&o!==c&&attacked(king[o],o))?'+':'';unmk();return s};
+
+// AI: 나 대 나머지. 남들은 모두 내 점수를 깎는 쪽으로 둔다고 보고 읽는다. 내 말을 잃는 값을 남의 말을 잡는 값보다 크게 친다
+let me=0,w=1,base=0,draw=0,calmOn=true,nodes=0,until=0,kill=[],hist=ONE;
+const tick=()=>{if(!(++nodes&255)&&performance.now()>until)throw STOP};
+const wealth=c=>mat[c]+(canGiant?READY*ready(c)+250*diag[c]*legs[c].length:0)+(num[c][10]&&requiem(c)?REQUIEM*num[c][10]:0);
+const raw=()=>{let v=w*wealth(me);for(let o=0;o<4;o++)if(o!==me&&live[o])v-=wealth(o)+300;return v}; // 300: 한 사람을 떨어뜨리는 것만으로도 좋다
+// c의 킹이 안전하게 돌아다닐 수 있는 칸 수 (마흔까지만 센다). 이 울타리를 좁혀야 메이트가 난다
+function room(c){const q=[king[c]],on=new Set(q);for(let i=0;i<q.length&&q.length<40;i++)for(const t of near[q[i]])if(!on.has(t)){on.add(t);if(!(b[t]&&b[t]>>4===c)&&!attacked(t,c))q.push(t)}return q.length}
+function value(){let v=raw()-base;if(alive===2){const o=live.findIndex((x,i)=>x&&i!==me),[r,f]=xy[king[me]],[y,x]=xy[king[o]],d=Math.max(Math.abs(r-y),Math.abs(f-x)),far=Math.max(Math.abs(y-11.5),Math.abs(x-11.5));
+  if(mat[me]>mat[o]+300)v+=10*far-(atomic?-20:20)*d-4*room(o)-6*near[king[o]].filter(s=>!attacked(s,o)).length}return v} // 둘만 남고 앞서면 상대 킹을 끝으로 몰고, 가두고, 다가간다
+const order=(ms,k)=>{if(ms.length<2)return ms;const key=m=>{const f=m&511,q=b[m>>9&511],a=b[f]&15,x=m>>18;if(x>=RISE)return 8.5e6;
+  if(atomic&&q&&a!==6||a===7||a===10&&wide(m)){const g=gain(m);if(g)return g>0?1e7+g*10:g-1e6}
+  return q&&q!==BALL?1e7+(q>63?20:(q&15)===6?1e6:VAL[q&15]*10)-VAL[a]/10:x>1?9e6+x:m===k?8e6:hist[m&262143]};return ms.map(m=>[key(m),m]).sort((x,y)=>y[0]-x[0]).map(x=>x[1])};
+// 잡는 수만 한 바퀴 더 본다. 누구든 안 잡고 넘길 수 있으니, 넘긴 사람(ps)의 킹을 그 사이에 잡는 것은 치지 않는다
+function calm(al,be,n,ply,ps=0){tick();if(!live[me])return ply-MATE;if(alive<2)return MATE-ply;if(!n)return value();const c=side,up=c===me;skip();let v=calm(al,be,n-1,ply+1,ps|1<<c);unmk();
+ if(up?v>=be:v<=al)return v;if(up)al=Math.max(al,v);else be=Math.min(be,v);
+ for(const m of order(gen(true,up?-1:me))){const q=b[m>>9&511];if((q&15)===6&&q<64&&ps>>(q>>4)&1)continue;mk(m);if(st[st.length-1].fell.some(x=>ps>>x.c&1)||bad(c,m)){unmk();continue}const x=calm(al,be,n-1,ply+1,ps);unmk();if(up?x>v:x<v){v=x;if(up){if(v>al)al=v}else if(v<be)be=v;if(al>=be)break}}
+ return v}
+function search(d,al,be,ply){tick();if(!live[me])return ply-MATE;if(alive<2)return MATE-ply;if(half>=LIMIT||reps())return draw;
+ if(d<=0)return calmOn?calm(al,be,4,ply):value();
+ const c=side,up=c===me;let best=up?-INF:INF,n=0;
+ for(const m of order(gen(false,-1,ply>1),kill[ply])){mk(m);if(bad(c,m)){unmk();continue}n++;const v=search(d-1,al,be,ply+1);unmk();
+  if(up?v>best:v<best){best=v;if(up){if(v>al)al=v}else if(v<be)be=v;if(al>=be){if(!b[m>>9&511]){kill[ply]=m;hist[m&262143]+=d*d}break}}}
+ if(n)return best;const chk=attacked(king[c],c);if(chk&&up)return ply-MATE;if(!chk&&alive===2)return draw;skip(chk);const v=search(d-1,al,be,ply+1);unmk();return v}
+function think(level){const {depth,noise,ms}={easy:{depth:1,noise:150},mid:{depth:2,noise:30},hard:LEVELS.hard}[level],n0=st.length;let root=legal();
+ const men=root.filter(m=>m>>18===SUMMON).map(m=>m&511);if(men.length){const low=men.reduce((x,y)=>PST[side][2][y]<PST[side][2][x]?y:x);root=root.filter(m=>m>>18!==SUMMON||(m&511)===low)} // 바칠 나이트는 가장 쓸모없는 하나만 따져 본다
+ for(let i=root.length;i>1;){const j=Math.random()*i--|0;[root[i],root[j]]=[root[j],root[i]]}
+ me=side;w=(level==='hard'?[0,1,1,1.25,1.5]:[0,1,1,1.5,2])[alive];base=0;base=raw();
+ const lead=mat[me]-live.reduce((n,v,o)=>v&&o!==me?n+mat[o]:n,0)/(alive-1);draw=alive>2?-300:-Math.max(-600,Math.min(600,lead)); // 앞서면 무승부를 피하고, 둘만 남아 밀리면 무승부를 노린다
+ // 제자리를 맴돌지 않게: 같은 말이 내 최근 열 수 안에 있던 칸으로 돌아가는 수와, 오래 아무 일도 없을 때 잡지도 폰을 밀지도 않는 수를 꺼린다
+ const seen=[];for(let i=n0-1;i>=0&&seen.length<10;i--)if(st[i].c===me&&st[i].m>=0)seen.push(st[i].p<<9|st[i].m&511);
+ const dull=m=>{const t=m>>9&511,p=b[m&511];if(b[t]||m>>18||(p&15)===1)return 0;const n=seen.filter(x=>x===(p<<9|t)).length;return 60*n*n+Math.max(0,half-15*alive)};
+ calmOn=level!=='easy';nodes=0;kill=[];hist=new Int32Array(262144);until=performance.now()+(ms||2000);let best=root[0],top=-INF;root=order(root);
+ try{if(depth)for(const m of root){const z=dull(m);mk(m);const v=search(depth-1,-INF,INF,1)-z+Math.random()*noise;unmk();if(v>top){top=v;best=m}}
+  else for(let d=1;d<40;d++){let al=-INF;
+   for(const m of [...root]){const z=dull(m);mk(m);const v=search(d-1,al+z,INF,1)-z;unmk();if(v>al){al=v;best=m}}
+   root.splice(root.indexOf(best),1);root.unshift(best);if(root.length<2||Math.abs(al)>MATE-99)break}}
+ catch(e){if(e!==STOP)throw e;while(st.length>n0)unmk()}
+ return best}
+return{N:24,give,b,king,live,num,legs,called,born,diag,went,cost,requiem,wide,sweep,blast,make,unmake:unmk,legal,result,san,think,attacked,
+ leg:(l,m,back)=>{const x=way(m&511,m>>9&511);return ray[back?opp(x>>5):x>>5][l]?.[(x&31)-1]??-1},three:(m,c=side)=>row[c][m>>9&511],trail:m=>{const x=way(ball,m>>9&511);return ray[x>>5][ball].slice(0,(x&31)-1)},
+ get ball(){return ball},get exposed(){return live.some((v,o)=>v&&o!==side&&attacked(king[o],o,side))},get side(){return side},get alive(){return alive},get log(){return st},inCheck:(c=side)=>live[c]&&attacked(king[c],c),
+ get key(){return[side,cas,half,h1,h2,alive,ball,mat.join(),live.join(),num.join(),called.join(),diag.join(),born.join(),went.join(),legs.map(l=>[...l].sort((x,y)=>x-y)).join('/')].join()}}}})();
+// 고른 기물·기믹으로 새 판을 차린다. rules.ball은 공이 놓일 칸(-1이면 없음), rules.dozer와 rules.commander는 [칸, 편] 목록. 말이 있던 칸이면 그 말을 대신한다
+const newGame=r=>{if(r.size===24)return Four(r);const N=r.size===16?16:8,z=N-1<<5,o=N/2-4,back=N>8?'rnbnrnbqkbnrnbnr':'rnbqkbnr',g=Array(N*32).fill(' ');
+for(let i=0;i<N;i++){g[i]=back[i];g[32+i]='p';g[z-32+i]='P';g[z+i]=back[i].toUpperCase()}
+for(const [k,x] of [['dozer','d'],['commander','c']])for(const [s,c] of r[k]||[])g[s]=c>0?x.toUpperCase():x;if(r.ball>=0)g[r.ball]='o';
+const rows=Array.from({length:N},(_,i)=>g.slice(i*32,i*32+N).join('').replace(/ +/g,e=>e.length)).join('/');
+return Chess(`${rows} w ${[[z+o+7,'R','K'],[z+o,'R','Q'],[o+7,'r','k'],[o,'r','q']].map(([s,p,x])=>g[s]===p?x:'').join('')||'-'} - 0 1`,r)};
+</script>
+<script>{
+const $=i=>document.getElementById(i),NAME=['','폰','나이트','비숍','룩','퀸','킹','거신병 다리','ball','dozer','기사단장','레퀴엠나이트'],AI={easy:'AI 쉬움',mid:'AI 보통',hard:'AI 어려움'};
+const END={stale:'스테일메이트, 무승부',bare:'기물 부족, 무승부',fifty:'50수 규칙, 무승부',three:'같은 자리 3번 반복, 무승부'};
+// 거신병: 말 조각을 이어 붙인 기마상. 다리마다 한 칸을 딛고, 몸은 골반(hx)에서 위 칸으로 솟는다
+const shin=x=>`<path d="M${x-11} 40.500C${x-10} 31 ${x-6} 27 ${x} 27s10 4 11 13.500z"/><circle cx="${x}" cy="23" r="5"/>`;
+const gold=' style="fill:var(--hot)"',arm=up=>'<circle cx="17" cy="-29" r="3.500"/><path d="M19-28L31-36Q38-27 30-17z"/><circle cx="34" cy="-18" r="4"/><circle cx="41" cy="-22" r="4.500"/><path'+(up?gold:'')+' d="M42-25L37-41Q49-48 58-35z"/>';
+// tall: 옆에 앉은 사람의 거신병은 화면에서 세로로 선다. 몸통이 다리들을 세로로 잇고 상체는 맨 위 다리에서 솟는다
+function giant(cls,xs,dim,small,up,tall){const n=xs.at(-1)+1,hx=tall?21:21*n,k=(small?.5:1)*(.7+.1*xs.length);
+ const leg=c=>{const x=c*42+21,kx=x+(hx-x)*.3,dx=hx-kx,L=Math.hypot(dx,11);
+  return`<ellipse rx="${L/2}" ry="5" transform="translate(${(kx+hx)/2} 8.500) rotate(${Math.atan2(-11,dx)*57.3})"/><circle cx="${kx}" cy="15" r="4.500"/>${shin(x)}`};
+ return`<svg class="giant ${cls}${tall?' tall':''}" style="--n:${n}" viewBox="0 0 ${tall?`42 ${42*n}`:`${42*n} 42`}" aria-hidden="true">${tall?`<rect x="14" y="2" width="14" height="${42*n-22}" rx="7"/>`+xs.map(c=>`<g transform="translate(0 ${42*c})">${shin(21)}</g>`).join(''):xs.map(leg).join('')}<g transform="translate(${hx} 3) scale(${k})"${dim?' opacity=".4"':''}>${arm(up)}<g transform="scale(-1 1)">${arm(up)}</g><path d="M-4-7C-10-12-9-18-8-20H8C9-18 10-12 4-7z"/><use href="#head" transform="translate(-17 -58) scale(.7)"/><path${up?gold:''} d="M-16-33H16C16-22 9-16 0-16S-16-22-16-33z"/>${up?'<path d="M0-31v11M-5-27H5" fill="none" style="stroke:#2b0b1a" stroke-width="2.500"/>':''}<circle r="9"/></g></svg>`}
+const type=p=>four()?p&15:Math.abs(p),owner=p=>four()?p>>4:Math.sign(p),sides=()=>four()?[0,1,2,3]:[1,-1],sideName=c=>four()?WHO[c]??'탈락한':c>0?'백':'흑'; // 4인 판은 말 번호에 사람을 0~3으로 적는다 (탈락하면 4)
+const kind=p=>type(p)===10&&sides().includes(owner(p))&&G.requiem(owner(p))?11:type(p); // 그림과 이름은 변신한 기사단장을 11로 센다
+const icon=(t,cls)=>`<svg class="${t===8?'n':cls}" viewBox="3 1.500 42 42" aria-hidden="true"><use href="#p${t}"/></svg>`,svg=(p,w=p>0)=>icon(Math.abs(p),w?'w':'b'),man=(t,c)=>icon(t,'c'+c),skin=c=>four()?'c'+c:c>0?'w':'b',look=p=>icon(kind(p),skin(owner(p)));
+// 게임 만들기에서 고르는 기물·기믹: [이름, 제목, 설명, 이것이 켜져야 쓸 수 있음]
+const MODS=[['dozer','dozer','앞줄 다섯 칸으로만 뛰어드는 기물. 물러서지 않아요.'],['commander','기사단장','나이트처럼 움직이고 앞으로 두 칸, 세 칸도 가요. 내 폰과 나이트가 다 죽으면 모든 걸 뚫는 레퀴엠나이트로 변해요.'],['ball','ball','가운데 놓인 중립 축구공. 옆에 있는 말이 차서 상대를 잡거나, 내 말 앞으로 패스해요.'],['giant','거신병','폰 8개와 나이트를 바쳐 세 칸짜리 거신병을 소환해요. 16×16만 두 배로 바쳐요.'],
+ ['rise','거신병 회복','비숍 둘과 나이트를 바쳐 다리를 되찾고, 대각선으로도 움직여요.','giant'],['gentle','소환 턴엔 체크 금지','소환하자마자 킹을 위협하는 자리에는 못 세워요.','giant'],
+ ['atomic','아토믹 체스','말을 잡으면 그 자리 아홉 칸이 폭발해요. 폰은 폭발에 안 휘말리고, 킹은 아무도 못 잡아요.']];
+const four=()=>G.N===24; // 4인 십자판
+const SETS=['dozer','commander']; // 작은 판에 몇 개든 놓는 기물
+const on=k=>k==='four'?four():k==='two'?!four():k==='big'?G.N===16:k==='small'?G.N!==16:k==='ball'?S.rules.ball>=0:SETS.includes(k)?S.rules[k].length>0:S.rules[k]&&(S.rules.giant||k==='atomic');
+const burst=(a,b)=>'M'+Array.from({length:24},(_,i)=>{const q=i%2?b:a-(i%4?7:0),t=i*Math.PI/12;return(Math.sin(t)*q).toFixed(1)+' '+(-Math.cos(t)*q).toFixed(1)}).join('L')+'z';
+const STAR=`<svg viewBox="-50 -50 100 100" aria-hidden="true" style="stroke:none"><path d="${burst(49,30)}" style="fill:#ff5a1f"/><path d="${burst(35,20)}" style="fill:var(--hot)"/><circle r="11" style="fill:#fff"/></svg>`; // 아토믹 폭발
+let S={moves:[],rules:{size:8,giant:true,rise:true,gentle:true,atomic:false,ball:KICKOFF,dozer:[],commander:[]},prev:null,mode:'easy',me:1,flip:false,duo:['mid','hard'],paused:false,seat:0,view:0,quad:['mid','hard','mid','hard'],v:7},G,sans=[],sel=-1,legal=[],over='',req=0,focus=0,cells=[],drag=null,calling=0,offer=-1; // calling: 1 바칠 나이트 고르기, 2 세울 자리 고르기
+
+const worker=new Worker(URL.createObjectURL(new Blob([$('engine').textContent,
+ ';onmessage=e=>{const g=newGame(e.data.rules);e.data.moves.forEach(g.make);postMessage({id:e.data.id,m:g.think(e.data.mode)})}'],{type:'text/javascript'})));
+worker.onmessage=({data})=>setTimeout(()=>{if(data.id===req)play(data.m)},Math.max(0,(watch()?800:450)-(performance.now()-worker.t)));
+worker.onerror=()=>{$('status').textContent='AI를 실행하지 못했어요. 새로고침해 주세요.'};
+
+const watch=()=>S.mode==='watch',level=c=>watch()?four()?S.quad[c]:S.duo[c>0?0:1]:S.mode; // AI끼리는 색마다 난이도가 따로다
+const human=(c=G.side)=>S.mode==='friend'||!watch()&&c===(four()?S.seat:S.me);
+const mine=s=>!over&&human()&&(four()?G.b[s]&&G.b[s]>>4===G.side:s!==G.ball&&G.b[s]*G.side>0);
+const at=i=>{if(four())return VIEW[S.view][i];const s=(i/G.N|0)*32+i%G.N;return S.flip?(G.N-1)*33-s:s};
+const cell=s=>{if(four())return cells[VIEW[S.view].indexOf(s)];if(S.flip)s=(G.N-1)*33-s;return cells[(s>>5)*G.N+(s&15)]};
+const tag=s=>four()?CROSS.name(s):sqName(s,G.N);
+// 4인 판은 앉은 자리마다 돌려 본다: 화면 칸 → 판 칸, 귀퉁이는 -1
+const VIEW=[0,1,2,3].map(c=>Array.from({length:576},(_,i)=>CROSS.seat(c,i%24-8,23-(i/24|0))));
+const WHO=['백','초록','흑','파랑'];
+// 판 크기가 바뀌면 칸을 새로 깐다
+const squares=(id,N)=>{$(id).innerHTML='<button type="button"></button>'.repeat(N*N);$(id).style.setProperty('--w',N);return[...$(id).children]};
+function lay(){const N=G.N;if(cells.length===N*N)return;cells=squares('board',N);focus=(N-2)*N+N/2;document.body.classList.toggle('big',N>8);document.body.classList.toggle('four',four());if(four())$('board').insertAdjacentHTML('beforeend','<div class="seat s0"></div><div class="seat s1"></div><div class="seat s2"></div><div class="seat s3"></div>');$('table').classList.remove('zoom');$('zoom').textContent='크게 보기'}
+
+// 저장된 기보를 처음부터 다시 두어 본다. 규칙에 어긋나는 수를 만나면 거기서 멈춘다.
+function replay(ms){G=newGame(S.rules);lay();sans=[];S.moves=[];for(let m of ms){if(m>>18===KICK&&(m>>9&511)===G.ball){ // 예전 저장본은 멈출 칸 대신 ball의 칸을 적었다
+  const f=m&511,d=G.ball-f;let q=G.ball+d;while(q+d>=0&&(q+d&31)<G.N&&q+d>>5<G.N&&!G.b[q])q+=d;m=f|q<<9|KICK<<18}
+  if(!G.legal().includes(m))break;sans.push(G.san(m));G.make(m);S.moves.push(m)}}
+
+// 고른 말이 갈 수 있는 칸 → 수. 거신병은 어느 다리를 잡아도 그 다리 기준으로 보여 준다
+const isLeg=s=>type(G.b[s])===7;
+const dests=s=>legal.filter(m=>m>>18<RISE&&(isLeg(s)?isLeg(m&511):(m&511)===s)).map(m=>[isLeg(s)?G.leg(s,m):m>>9&511,m]).concat(legal.filter(m=>m>>18===KICK&&(m&511)===s).slice(-1).map(m=>[G.ball,m])); // ball을 누르면 끝까지 찬다
+// 거신병 자신의 다리 칸은 클릭하면 다시 고르기, 끌어서 놓으면 이동
+const seen=s=>isLeg(s)?dests(s).filter(([t])=>!isLeg(t)||owner(G.b[t])!==G.side):dests(s);
+// 거신병 의식(소환·회복). 폰을 다 써야 소환되므로 한쪽이 둘을 함께 할 수 있는 때는 없다
+const calls=()=>legal.filter(m=>m>>18>=RISE),rising=()=>calls()[0]>>18===RISE,three=m=>G.three(m),gifts=()=>new Set(calls().map(m=>m&511));
+const callAt=s=>{const l=calls().filter(m=>(m&511)===offer&&three(m).includes(s));return l.find(m=>(m>>9&511)===s)??l[0]};
+function lastCells(){const u=G.log.at(-1);if(!u)return[];const f=u.m&511,t=u.m>>9&511;
+ if(u.m>>18===SUMMON)return[f,...G.three(u.m,u.c)];if(u.m>>18===KICK)return[f,t,...u.grew];if(u.m>>18===RISE)return[...G.three(u.m,u.c),...u.took.map(x=>x[0])];if(type(u.p)!==7)return[f,t,...type(u.p)===10?u.took.map(x=>x[0]):[]];const now=G.legs[owner(u.p)];return[...now,...now.map(l=>G.leg(l,u.m,true))]}
+// 사람마다 소환 상태
+// 이번 의식에 바치는 말을 글로
+const fee=()=>{const g=G.give;return(rising()?`비숍 ${g.b>2?'넷':'둘'}과`:`폰 ${g.p}개와`)+` 나이트 ${(rising()?g.h:g.n)>1?'둘을':'하나를'} 바쳐`};
+function info(c){if(four()&&!G.live[c])return'탈락';const n=S.moves.length,left=SUMMON_PLY/2-(four()?G.went[c]:c>0?Math.ceil(n/2):n>>1);
+ const rise=four()?G.born[c]+RISE_WAIT/2-G.went[c]:Math.ceil((G.born[c]+RISE_WAIT-n)/2);
+ if(G.legs[c].length)return`다리 ${G.legs[c].length}개 · `+(G.diag[c]?'대각선 가능':G.num[c][3]<G.give.b?'비숍을 잃어 회복 불가':G.num[c][2]<G.give.h?'나이트를 잃어 회복 불가':rise>0?`${rise}턴 뒤 회복 가능`:'회복 가능!');if(G.called[c])return'쓰러짐';
+ return G.num[c][1]<G.give.p?'폰을 잃어 소환 불가':G.num[c][2]<G.give.n?'나이트를 잃어 소환 불가':left>0?`${left}턴 뒤 소환 가능`:'소환 가능!'}
+
+// 잡은 다리는 폰과 헷갈리지 않게 거신병 전신 하나와 개수로 보여 준다
+const fallen=(cls,n)=>n?`<span class="fallen">${giant(cls,[0,1,2]).replace('0 0 126 42','0 -54 126 96')}다리 ${n}개</span>`:'';
+
+// 칸과 말, 갈 수 있는 자리, 의식 표시. chk: 체크받는 킹들
+function paint(chk,guard=new Set()){const N=G.N,last=lastCells(),to=new Map(seen(sel)),zone=calling===1?gifts():new Set(calling?calls().filter(m=>(m&511)===offer).flatMap(three):[]),gift=new Set(calling===2?calls().filter(m=>(m&511)===offer).map(G.cost).reduce((a,b)=>a.filter(s=>b.includes(s))):[]); // 어디에 세워도 바치게 되는 말들
+ const L=new Map(sides().map(c=>[c,[]]));cells.forEach((_,i)=>{const s=at(i),p=G.b[s];if(s>=0&&type(p)===7)L.get(owner(p)).push(i)});
+ // 거신병은 화면에서 맨 왼쪽(세로로 섰으면 맨 위) 다리 칸에 한 번만 그린다. 위 칸의 말이나 표시를 가리면 몸을 비친다
+ const art=(p,i)=>{if(type(p)!==7)return look(p);const c=owner(p),l=L.get(c);if(i!==l[0])return'';const tall=l.length>1&&l[1]-l[0]>=N;
+  const hides=(tall?[-1,0,1]:[-1,0,1,2,3]).some(d=>i>=N&&i%N+d>=0&&i%N+d<N&&G.b[at(i-N+d)]);return giant(skin(c),l.map(x=>tall?(x-i)/N:x-i),hides||sel>=0||calling,i<N,G.diag[c],tall)};
+ shown=-1;cells.forEach((el,i)=>{const s=at(i),p=G.b[s];el.disabled=s<0;if(s<0){el.className='x';el.innerHTML=el.ariaLabel='';el.tabIndex=-1;return}
+  const go=to.has(s),m=to.get(s),kick=go&&m>>18===KICK,[y,x]=four()?CROSS.xy[s]:[s>>5,s&31],my=q=>q!==G.ball&&G.b[q]&&owner(G.b[q])===G.side;
+  const own=go&&(isLeg(sel)&&G.sweep(m).some(([q])=>my(q))||[...G.blast(m)].some(q=>q!==sel&&my(q)&&type(G.b[q])>1&&!(isLeg(sel)&&isLeg(q))));
+  el.className=[four()&&'a'+CROSS.arm[s],x+y&1&&'d',last.includes(s)&&'last',(s===sel||sel>=0&&isLeg(sel)&&isLeg(s)&&my(s))&&'sel',chk.has(s)&&'chk',mine(s)&&'mine',go&&'to',go&&p&&'cap',kick&&'kick',own&&'own',type(p)===7&&L.get(owner(p))[0]===i&&'g',zone.has(s)&&'zone',guard.has(s)&&'guard',gift.has(s)&&'gift'].filter(Boolean).join(' ');
+  el.tabIndex=i===focus?0:-1;
+  el.ariaLabel=tag(s)+(s===G.ball?' '+NAME[8]:p?` ${sideName(owner(p))} ${NAME[kind(p)]}`:' 빈칸')+(s===sel?', 선택됨':'')+(go?(kick?s===G.ball?', 찰 수 있음':', ball 보낼 수 있음':', 이동 가능')+(own?S.rules.atomic?', 아군도 폭발함':', 아군도 먹힘':''):'')+(zone.has(s)?calling===1?', 바칠 수 있음':', 세울 수 있음':'');
+  el.innerHTML=(p?art(p,i):'')+(four()?'':(i%N?'':`<i class="rk">${N-(s>>5)}</i>`)+(i<N*N-N?'':`<i class="fl">${tag(s)[0]}</i>`))})}
+const plea=()=>calling===1?'바칠 나이트를 고르세요':rising()?'다리 셋을 세울 자리를 고르세요':'거신병을 세울 세 칸을 고르세요';
+const hint=()=>calling&&rising()?`주황색 ${fee()} 다리를 되찾고, 이제 대각선으로도 움직여요.`:calling===2?[G.N>8?`주황색 ${fee()} 세워요.`:'',S.rules.gentle?'체크가 되는 자리에는 세울 수 없어요.':''].join(' ').trim():'';
+// 4인 십자판: 귀퉁이 네 곳에 사람마다 이름, 상태, 잡은 말을 적는다
+function render4(){const falls=G.log.flatMap(u=>u.fell.map(x=>x.c)),took=[[],[],[],[]];
+ for(const u of G.log)if(u.m>>18<RISE)for(const [,p] of [...u.took,...u.boom])if(p>>4!==u.c&&type(p)!==8)took[u.c].push(p);
+ paint(new Set(sides().filter(c=>G.inCheck(c)).map(c=>G.king[c])));
+ const over1=over==='last'?G.live.indexOf(true):-1,V=[0,1,3,3,5,9,0,7,0,2,5];
+ document.querySelectorAll('.seat').forEach((el,i)=>{const c=(S.view+i)%4,out=falls.indexOf(c),on=!over&&G.side===c;el.className=`seat s${i}${on?' on':''}${out>=0?' out':''}`;
+  const role=S.mode==='friend'?'':human(c)?'나':AI[level(c)],now=over1===c?'승리!':out>=0?`탈락 · ${4-out}위`:over?'':G.inCheck(c)?'체크!':on?human()?'둘 차례':watch()&&S.paused?'':'생각 중…':'';
+  el.innerHTML=`<b>${man(6,c)}${WHO[c]}</b><span>${role}</span><em>${now}</em><div class="took">${sides().map(o=>fallen('c'+o,took[c].filter(p=>p===o*16+7).length)).join('')}${took[c].filter(p=>type(p)!==7).sort((a,b)=>V[b&15]-V[a&15]).map(p=>man(p&15,p>>4)).join('')}</div>`});
+ const turn=WHO[G.side],gone=!over&&S.mode!=='friend'&&!watch()&&!G.live[S.seat];
+ $('status').className=over?'end':'';
+ $('status').textContent=calling?plea():over1>=0?S.mode==='friend'||watch()||!human(over1)?`${WHO[over1]} 승리`:'이겼어요!':over?END[over]:(G.inCheck()?'체크! ':'')+(human()?S.mode==='friend'?turn+' 차례':'내 차례':watch()&&S.paused?'일시정지':turn+' AI가 생각 중…');
+ const f=G.log.at(-1)?.fell??[];$('why').textContent=calling?hint():f.length?`${f.map(x=>WHO[x.c]).join(', ')} 탈락! 남은 말은 회색으로 굳었어요.`:gone?`${4-falls.indexOf(S.seat)}위로 탈락했어요. 남은 판을 구경하거나 새 게임을 시작하세요.`:'';
+ $('again').hidden=!over&&!gone;
+ let row=[],rows=[];sans.forEach((t,i)=>{const c=G.log[i].c;if(!row.length||c<=row.at(-1)[0])rows.push(row=[]);row.push([c,t])});
+ $('moves').innerHTML=rows.map((l,i)=>`<li><span>${i+1}.</span>${[0,1,2,3].map(c=>`<span>${l.find(x=>x[0]===c)?.[1]??''}</span>`).join('')}</li>`).join('');$('moves').scrollTop=1e6;
+ chrome()}
+// 두 사람 판과 4인 판이 함께 쓰는 단추와 규칙 창
+function chrome(){const solo=S.mode!=='friend'&&!watch();
+ $('info').innerHTML=sides().map(c=>`<b>${sideName(c)} 거신병</b><span>${info(c)}</span>`).join('');
+ const can=calls().length;$('summon').disabled=!can;$('summon').textContent=calling?'취소':can?fee()+(rising()?' 회복':' 소환'):G.legs[G.side].length?'거신병 회복':'거신병 소환';
+ $('undo').disabled=undoTo()<0&&!S.prev;$('col').hidden=!solo||four();$('col4').hidden=!solo||!four();$('duo').hidden=!watch();$('flip').textContent=four()?'돌리기':'뒤집기';
+ $('duo-w').value=S.duo[0];$('duo-b').value=S.duo[1];$('pause').disabled=!!over;$('pause').textContent=S.paused?'이어서 보기':'일시정지';S.quad.forEach((v,i)=>$('q-'+i).value=v);
+ for(const e of document.querySelectorAll('#duo label'))e.hidden=four()!==e.classList.contains('q');
+ for(const e of document.querySelectorAll('[data-mod]'))e.hidden=!on(e.dataset.mod);
+ const used=[...on('four')?['4인 십자']:on('big')?['16×16']:[],...MODS.filter(m=>!m[3]&&on(m[0])).map(m=>m[1])];$('rules').hidden=!used.length;$('which').textContent=used.join(' · ')+' 규칙';
+ $('opts').mode.value=S.mode;$('opts').me.value=S.me;$('opts').seat.value=S.seat}
+
+function render(){if(four())return render4();const chk=G.inCheck()?G.king:-1;paint(new Set([chk]),over==='mate'?G.guards():undefined);
+ const V=[0,1,3,3,5,9,0,7,0,2,5,10],gone=c=>G.log.filter(u=>u.m>>18<RISE).flatMap(u=>[...u.took,...u.boom].map(x=>x[1])).filter(p=>p*c<0).map(Math.abs).sort((x,y)=>x-y);
+ // 점수 차이는 판 위의 말로 센다 (승진 포함)
+ const diff=G.b.reduce((n,p)=>n+Math.sign(p)*(V[kind(p)]||0),0);
+ for(const [id,c] of [['top',S.flip?1:-1],['bot',S.flip?-1:1]])
+  $(id).innerHTML=`<span class="who${!over&&G.side===c?' on':''}">${c>0?'백':'흑'} · ${S.mode==='friend'?(c>0?'첫째':'둘째')+' 사람':human(c)?'나':AI[level(c)]}</span>${fallen(c<0?'w':'b',gone(c).filter(t=>t===7).length)}<span class="took">${gone(c).filter(t=>t!==7&&t!==8).map(t=>svg(t,c<0)).join('')}</span>${diff*c>0?`<span class="plus">+${diff*c}</span>`:''}`;
+ const turn=G.side>0?'백':'흑',won=G.side>0?'흑':'백';
+ $('status').className=over?'end':'';
+ $('status').textContent=calling?plea():over==='mate'||over==='boom'?`${over==='mate'?'체크메이트!':'킹 폭발!'} ${S.mode==='friend'?won+' 승리':watch()?`${won} 승리 (${AI[level(-G.side)]})`:human()?AI[S.mode]+' 승리':'이겼어요'}`:over?END[over]:(chk>=0?'체크! ':'')+(human()?(S.mode==='friend'?turn+' 차례':'내 차례'):watch()?S.paused?'일시정지':turn+' AI가 생각 중…':'AI가 생각 중…');
+ $('why').textContent=over==='mate'?'빨간 테두리 말들이 킹과 킹이 피할 칸을 모두 노리고 있어요.':hint();
+ $('again').hidden=!over;
+ $('moves').innerHTML=sans.map((s,i)=>i%2?'':`<li><span>${i/2+1}.</span><span>${s}</span><span>${sans[i+1]||''}</span></li>`).join('');
+ $('moves').scrollTop=1e6;
+ chrome()}
+
+function sync(){req++;over=G.result();legal=over||!human()?[]:G.legal();sel=-1;calling=0;render();
+ try{localStorage.setItem('chess',JSON.stringify(S))}catch{}
+ if(!over&&!human()&&!(watch()&&S.paused)){worker.t=performance.now();worker.postMessage({id:req,moves:S.moves,mode:level(G.side),rules:S.rules})}}
+
+const lead=l=>l.map(cell).reduce((x,y)=>cells.indexOf(x)<cells.indexOf(y)?x:y);
+function play(m,slide=true){const rite=m>>18>=RISE,big=rite||isLeg(m&511);
+ const c=G.side,walk=isLeg(m&511),kick=m>>18===KICK,end=m>>9&511,f=(walk?lead(G.legs[c]):cell(kick?G.ball:m&511)).getBoundingClientRect(),hit=kick?G.b[end]:rite||G.wide(m)&&G.sweep(m).length,before=sides().map(G.requiem);
+ sans.push(G.san(m));G.make(m);S.moves.push(m);sync();
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ // 레퀴엠나이트로 변한 기사단장
+ const turned=sides().filter((c,i)=>G.requiem(c)&&!before[i]);if(turned.length&&!over)$('why').textContent=($('why').textContent+` ${turned.map(sideName).join('·')} 기사단장이 레퀴엠나이트로 변했어요!`).trim();
+ if(calm)return;
+ for(const el of cells){const i=cells.indexOf(el),p=G.b[at(i)];if(type(p)===10&&turned.includes(owner(p)))el.firstChild.animate([{filter:'brightness(4)',transform:'scale(.4)'},{filter:'brightness(2)',transform:'scale(1.35)',offset:.6},{filter:'none',transform:'none'}],{duration:700,delay:180,easing:'ease-out',fill:'backwards'})}
+ // 폭발에 사라진 말들은 잡는 말이 도착할 때까지 잠깐 더 보여 준다
+ const u=G.log.at(-1),fire=u.core.length>0,wait=kick?300:big?320:slide?180:0;
+ if(fire)for(const [s,p] of [...u.took,...u.boom])if(type(p)!==8&&type(p)!==7)cell(s).insertAdjacentHTML('beforeend',`<span class="ghost">${look(p)}</span>`);
+ const el=!big?cell(end):G.legs[c].length?lead(G.legs[c]):null,pics=el?[...el.querySelectorAll('svg')]:[],body=big||kick?pics[0]:pics.at(-1); // 거신병은 다리를 다 잃었을 수도 있다
+ const move=(frames,o)=>{el.style.zIndex=4;body.animate(frames,o).onfinish=()=>el.style.zIndex=''};
+ if(fire)setTimeout(()=>{for(const e of $('board').querySelectorAll('.ghost'))e.remove();
+  for(const s of u.core){cell(s).insertAdjacentHTML('beforeend',`<span class="boom">${STAR}</span>`);const e=cell(s).lastElementChild;e.animate([{transform:'scale(.15)',opacity:1},{transform:'scale(1) rotate(12deg)',opacity:1,offset:.45},{transform:'scale(1.08) rotate(16deg)',opacity:0}],{duration:560,easing:'ease-out'}).onfinish=()=>e.remove()}},wait);
+ if(m>>18===SUMMON)move([{transform:'translateY(-160%) scale(1.3)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.6,0,1,.6)'});
+ else if(rite)move([{transform:'scale(1,.5)',transformOrigin:'50% 100%',filter:'brightness(3)'},{transform:'scale(1,1.15)',transformOrigin:'50% 100%',filter:'brightness(1.5)',offset:.7},{transform:'none',transformOrigin:'50% 100%',filter:'none'}],{duration:450,easing:'ease-out'});
+ else if(kick){const q=el.getBoundingClientRect(),x=f.x-q.x,y=f.y-q.y;slide=true;move([{transform:`translate(${x}px,${y}px) rotate(${x>0?540:-540}deg)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.6,.6,1)'})}
+ else if(slide&&el){const q=el.getBoundingClientRect();move([{transform:`translate(${f.x-q.x}px,${f.y-q.y}px)`},{transform:'none'}],{duration:big?320:180,easing:big?'ease-in':'ease-out'})}
+ if(hit||fire)$('table').animate([0,-7,6,-4,3,0].map(y=>({transform:`translateY(${y}px)`})),{duration:280,delay:fire?wait:slide?300:0})}
+
+function tryMove(f,t,slide){const ms=dests(f).filter(x=>x[0]===t).map(x=>x[1]);
+ if(ms.length>1){$('promo').lastElementChild.innerHTML=ms.map(m=>`<button value="${m}" aria-label="${NAME[m>>18]}">${four()?man(m>>18,G.side):svg(m>>18,G.side>0)}</button>`).join('');$('promo').showModal()}
+ else if(ms.length)play(ms[0],slide);
+ else{sel=-1;render()}}
+$('promo').onclick=e=>{const v=e.target.closest('button')?.value;if(v){$('promo').close();play(+v)}};
+$('promo').onclose=()=>{if(sel>=0){sel=-1;render()}}; // Esc로 취소
+
+// 무르기: 내가 둘 차례였던 가장 가까운 시점으로. 새 게임 직후라면 이전 판을 되살린다.
+function undoTo(){if(watch())return S.moves.length-1;for(let n=S.moves.length-1;n>=0;n--)if(human(four()?G.log[n].c:n%2?-1:1))return n;return -1}
+$('undo').onclick=()=>{const n=undoTo();S.paused=true; // AI끼리 둘 때 무르면 멈춘다
+ if(n<0){const p=S.prev;S.rules=p.rules;replay(p.moves);S.prev=null}else while(S.moves.length>n){G.unmake();S.moves.pop();sans.pop()}sync()};
+function begin(r){if(S.moves.length>1)S.prev={moves:S.moves,rules:S.rules};S.rules={...r,cheap:false};replay([]);S.paused=false;sync()}
+$('again').onclick=()=>begin(S.rules);
+// 게임 만들기
+const pic={dozer:svg(9),commander:svg(10,true),ball:svg(8),atomic:STAR,giant:giant('w',[0,1,2]).replace('0 0 126 42','0 -54 126 96')},box=k=>$('r-'+k);
+$('mods').innerHTML=MODS.map(([k,t,d,up])=>`<label class="mod${up?' sub':''}"><input type="checkbox" id="r-${k}"><span><b>${t}</b><small>${d}</small></span>${pic[k]||''}</label>`).join('');
+// 특수 기물의 시작 위치: 작은 판에 직접 놓는다. 킹 자리만 빼고 어디든 된다
+const put=(l,N)=>l.map(q=>[(N-q.slice(1))*32+'abcdefghijklmnop'.indexOf(q[0]),q.slice(1)>N/2?-1:1]);
+const HOME={8:{ball:KICKOFF,dozer:put(['c3','c6'],8),commander:put(['b1','g8'],8)},16:{ball:232,dozer:put(['c3','n3','c14','n14'],16),commander:put(['d1','m1','d16','m16'],16)},24:{ball:CROSS.seat(0,4,11),dozer:[0,1,2,3].map(c=>[CROSS.seat(c,2,2),c]),commander:[0,1,2,3].map(c=>[CROSS.seat(c,1,0),c])}}; // 따로 옮기지 않으면 e5, dozer는 c3와 c6, 기사단장은 나이트 대신 b1과 g8 16x16은 i9, 양쪽에 둘씩. (8x8에서 같은 줄 3·6번 칸이면 첫 수에 맞바꾸고, d3·e3·f3이면 백이 첫 수 e5로 메이트한다)
+const spot=(s,N)=>Number.isInteger(s)&&s>=0&&(N===24?s<320&&![0,1,2,3].some(c=>s===CROSS.seat(c,4,0)):(s&31)<N&&s>>5<N&&s!==N/2&&s!==(N-1)*32+N/2);
+let drafts=structuredClone(HOME),size=8,draft=drafts[8],tool,slots=[];
+const slot=i=>size===24?VIEW[0][i]:(i/size|0)*32+i%size;
+const TOOLS=[['t-w','dozer',1,'백 dozer'],['t-b','dozer',-1,'흑 dozer'],['t-cw','commander',1,'백 기사단장'],['t-cb','commander',-1,'흑 기사단장'],...WHO.map((n,c)=>['t-d'+c,'dozer',c,n+' dozer',true]),...WHO.map((n,c)=>['t-c'+c,'commander',c,n+' 기사단장',true]),['t-ball','ball',0,'ball']].map(([id,k,c,t,x])=>({id,k,c,t,x})),usable=t=>box(t.k).checked&&(t.k==='ball'||!!t.x===(size===24)); // c: 편, x: 4인 판에서만
+$('kit').innerHTML=TOOLS.map(({id,k,c,t,x})=>`<button type="button" id="${id}">${icon(k==='ball'?8:k==='dozer'?9:10,x?'c'+c:c>0?'w':'b')}${t}</button>`).join('')+'<button type="button" id="t-home">처음대로</button>';
+const plan=()=>({size,...Object.fromEntries(MODS.map(([k])=>[k,box(k).checked])),ball:box('ball').checked?draft.ball:-1,...Object.fromEntries(SETS.map(k=>[k,box(k).checked?draft[k]:[]]))});
+function desk(){const x=size===24;$('z-'+size).checked=true;$('cross').hidden=!x;
+ draft=drafts[size];if(slots.length!==size*size)slots=squares('mini',size);for(const [k,,,up] of MODS)if(up)box(k).disabled=!box(up).checked;
+ const use=TOOLS.filter(usable);$('place').hidden=!use.length;if(!use.includes(tool))tool=use[0];
+ for(const t of TOOLS){$(t.id).hidden=!use.includes(t);$(t.id).ariaPressed=t===tool}
+ const full=new Set(box('ball').checked?[draft.ball]:[]);for(const k of SETS)if(box(k).checked)draft[k]=draft[k].filter(([s])=>!full.has(s)&&full.add(s)); // 한 칸에 하나만
+ const r=plan(),g=newGame(r);
+ slots.forEach((el,i)=>{const s=slot(i),p=g.b[s],own=full.has(s),[a,b]=x&&s>=0?CROSS.xy[s]:[s>>5,s];
+  el.className=[s<0&&'x',x&&s>=0&&'a'+CROSS.arm[s],a+b&1&&'d',own&&'put'].filter(Boolean).join(' ');el.disabled=!spot(s,size)||!!tool&&(tool.k!=='ball'?s===r.ball:own&&s!==r.ball);if(s<0)return;
+  if(x){el.innerHTML=p?man(p&15,p>>4):'';el.ariaLabel=CROSS.name(s)+(s===r.ball?' ball':p?` ${WHO[p>>4]} ${NAME[p&15]}`:' 빈칸');return}
+  el.innerHTML=p?svg(p):'';el.ariaLabel=sqName(s,size)+(p===8?' ball':p?` ${p>0?'백':'흑'} ${NAME[Math.abs(p)]}`:' 빈칸')});
+ const none=SETS.find(k=>box(k).checked&&!r[k].length);
+ $('bad').textContent=none?`판에 하나 이상 놓아 주세요: ${MODS.find(m=>m[0]===none)[1]}`:g.exposed?(x?'시작하자마자 잡히는 킹이 있어요.':'흑 킹이 시작하자마자 잡히는 자리예요.')+' 위치를 바꿔 주세요.':g.result()?'이 배치로는 시작할 수 없어요. 위치를 바꿔 주세요.':'';
+ $('start').disabled=!!$('bad').textContent;
+ if(!$('bad').textContent&&g.legal().some(m=>{g.make(m);const e=x?g.log.at(-1).fell.length:['mate','boom'].includes(g.result());g.unmake();return e}))$('bad').textContent=`백이 첫 수에 바로 ${x?'한 사람을 떨어뜨릴':'이길'} 수 있는 자리예요. 그래도 시작할 수는 있어요.`}
+$('mods').onchange=e=>{const k=e.target.id.slice(2);if(e.target.checked)tool=TOOLS.find(t=>t.k===k&&usable(t))??tool;desk();if(SETS.includes(k)&&e.target.checked)$('place').scrollIntoView({block:'nearest'})}; // 좁은 화면에서는 판이 목록 아래에 있다
+$('kit').onclick=e=>{const id=e.target.closest('button')?.id,t=TOOLS.find(t=>t.id===id);if(t)tool=t;else if(id)drafts[size]=structuredClone(HOME[size]);desk()};
+$('size').onchange=e=>{size=+e.target.value;desk()};
+$('mini').onclick=e=>{const i=slots.indexOf(e.target.closest('button'));if(i<0)return;const s=slot(i),{k,c}=tool;
+ if(k==='ball')draft.ball=s;else{const had=draft[k].some(x=>x[0]===s&&x[1]===c);for(const j of SETS)draft[j]=draft[j].filter(x=>x[0]!==s);if(!had)draft[k].push([s,c])} // 같은 걸 다시 누르면 뺀다
+ desk()};
+$('new').onclick=()=>{size=S.rules.size;draft=drafts[size];for(const [k] of MODS)box(k).checked=k==='ball'?S.rules.ball>=0:SETS.includes(k)?S.rules[k].length>0:S.rules[k];
+ if(S.rules.ball>=0)draft.ball=S.rules.ball;for(const k of SETS)if(S.rules[k].length)draft[k]=structuredClone(S.rules[k]);desk();$('setup').showModal()};
+$('cancel').onclick=()=>$('setup').close();
+$('start').onclick=()=>{$('setup').close();begin(structuredClone(plan()))};
+$('pause').onclick=()=>{S.paused=!S.paused;sync()};
+$('zoom').onclick=()=>{const z=$('table').classList.toggle('zoom');$('zoom').textContent=z?'한눈에 보기':'크게 보기'};
+$('flip').onclick=()=>{if(four())S.view=S.view+1&3;else S.flip=!S.flip;render();try{localStorage.setItem('chess',JSON.stringify(S))}catch{}};
+$('opts').onchange=e=>{const d=['duo-w','duo-b'].indexOf(e.target.id),q=['q-0','q-1','q-2','q-3'].indexOf(e.target.id);if(d>=0)S.duo[d]=e.target.value;else if(q>=0)S.quad[q]=e.target.value;else if(e.target.name==='seat')S.view=S.seat=+e.target.value;else if(e.target.name==='me'){S.me=+e.target.value;S.flip=S.me<0}else{S.mode=e.target.value;S.paused=false;if(S.mode!=='friend'){S.flip=S.me<0;S.view=S.seat}}sync()};
+$('opts').onsubmit=e=>e.preventDefault();
+
+const idx=e=>cells.indexOf(e?.closest?.('#board button'));
+// 거신병은 아군 칸으로도 가므로, 고른 말이 갈 수 있는 칸이면 새로 고르기보다 이동이 먼저다
+const aims=s=>sel>=0&&s!==sel&&seen(sel).some(x=>x[0]===s);
+// 올려 둔 칸 기준으로 소환 자리나 거신병이 휩쓸 칸을 미리 보여 준다
+let shown=-1;
+function preview(i){if(i===shown)return;shown=i;for(const c of cells)c.classList.remove('path','foot');if(i<0)return;
+ const s=at(i);if(calling){const m=callAt(s);if(m!==undefined){G.cost(m).forEach(q=>cell(q).classList.add('path'));three(m).forEach(q=>cell(q).classList.add('foot'))}return}
+ if(sel<0)return;const m=(drag?.on?dests:seen)(sel).find(x=>x[0]===s)?.[1];if(m===undefined)return;
+ const fire=G.blast(m);fire.forEach(q=>cell(q).classList.add('path'));
+ if(m>>18===KICK){G.trail(m).forEach(q=>cell(q).classList.add('path'));cell(m>>9&511).classList.add('foot');return}
+ const all=G.wide(m)?G.sweep(m):[];if(!isLeg(sel)){for(const [q] of all)cell(q).classList.add('path');if(fire.size||all.length)cell(s).classList.add('foot');return}
+ all.forEach(([q])=>cell(q).classList.add('path'));G.legs[G.side].forEach(l=>cell(G.leg(l,m)).classList.add('foot'))}
+$('board').onpointerover=e=>preview(idx(e.target));$('board').onpointerleave=()=>preview(-1);$('board').onfocusin=e=>{if(e.target.matches(':focus-visible'))preview(idx(e.target))};
+$('summon').onclick=()=>{const g=[...gifts()];sel=-1;offer=g.length===1?g[0]:-1;calling=calling?0:g.length===1?2:1;shown=-1;render()};
+$('board').onpointerdown=e=>{const i=idx(e.target);if(i<0||e.button)return;focus=i;const s=at(i);if(calling||!mine(s)||aims(s))return;
+ const was=sel;sel=s;render();drag={s,was,x:e.clientX,y:e.clientY,el:isLeg(s)?lead(G.legs[G.side]):cells[i],id:e.pointerId}};
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;
+ if(drag.on||Math.hypot(x,y)>5){drag.on=true;drag.el.classList.add('drag');drag.el.firstChild.style.transform=`translate(${x}px,${y}px)`;
+ preview(idx(document.elementFromPoint(e.clientX,e.clientY)))}});
+addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag,i=idx(document.elementFromPoint(e.clientX,e.clientY));drag=null;
+ if(i>=0&&at(i)!==d.s)tryMove(d.s,at(i),false);else{if(d.was===d.s&&!d.on)sel=-1;render()}});
+addEventListener('pointercancel',()=>{if(drag){drag=null;render()}});
+$('board').onclick=e=>{const i=idx(e.target);if(i<0)return;const s=at(i);
+ if(calling){const m=callAt(s);if(m!==undefined)play(m);else if(gifts().has(s)){offer=s;calling=2;render()}return}
+ if(aims(s))tryMove(sel,s);
+ else if(mine(s)){if(!e.detail){sel=sel===s?-1:s;render()}} // 마우스·터치 선택은 pointerdown이 처리, 여기는 키보드
+ else if(sel>=0)tryMove(sel,s)};
+$('board').onkeydown=e=>{const N=G.N,d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[e.key];
+ if(e.key==='Escape'){sel=-1;calling=0;render()}
+ if(!d)return;e.preventDefault();const n=focus+d;if(n<0||n>=N*N||Math.abs(d)===1&&(n/N|0)!==(focus/N|0)||at(n)<0)return;cells[focus].tabIndex=-1;focus=n;cells[n].tabIndex=0;cells[n].focus()};
+
+// 네 번째 저장 방식까지는 여덟 줄 판의 칸 번호(줄*16+열)를 썼다
+const sq4=s=>Number.isInteger(s)&&s>=0?(s>>4)*32+(s&15):s,mv4=m=>sq4(m&127)|sq4(m>>7&127)<<9|m>>14<<18;
+const old4=g=>({moves:g.moves,rules:g.rules&&{...g.rules,ball:sq4(g.rules.ball),...Object.fromEntries(SETS.map(k=>[k,Array.isArray(g.rules[k])?g.rules[k].map(x=>[sq4(x?.[0]),x?.[1]]):[]]))}});
+function start(d){try{if(!d?.moves)d=JSON.parse(localStorage.getItem('chess'))}catch{}
+ if(d&&Array.isArray(d.moves)){if(!(d.v>=5)){Object.assign(d,old4({moves:d.moves.map(mv4),rules:d.rules}));if(Array.isArray(d.prev))d.prev=d.prev.map(mv4);else if(Array.isArray(d.prev?.moves))d.prev=old4({moves:d.prev.moves.map(mv4),rules:d.prev.rules})}
+  const old=!(d.v>=4),keep=(r,ms)=>{const N=[16,24].includes(r?.size)?r.size:8;return{size:N,cheap:N===24?false:d.v>=7?r?.cheap===true:ms.some(m=>m>>18===SUMMON),giant:r?.giant!==false,rise:r?.rise!==false,gentle:r?.gentle!==false,atomic:r?.atomic===true,ball:spot(r?.ball,N)?r.ball:-1,...Object.fromEntries(SETS.map(k=>[k,Array.isArray(r?.[k])?r[k].filter(x=>spot(x?.[0],N)&&(N===24?[0,1,2,3].includes(x[1]):Math.abs(x[1])===1)):[]]))}};
+  // 옛 저장본: 폰 8개만 바치던 때의 소환은 이어 둘 수 없고, 축구공 전의 판은 공 없이 이어 둔다
+  if(!(d.v>=3))for(const k of ['moves','prev'])if(d[k]?.some?.(m=>m>>18===SUMMON))d[k]=[];
+  S={moves:d.moves,rules:!old?keep(d.rules,d.moves):d.moves.length?keep({gentle:d.gentle},d.moves):S.rules,prev:old?d.prev?.length?{moves:d.prev,rules:keep({gentle:false},d.prev)}:null:d.prev?.moves?.length?{moves:d.prev.moves,rules:keep(d.prev.rules,d.prev.moves)}:null,
+   mode:d.mode in AI?d.mode:['friend','watch'].includes(d.mode)?d.mode:'easy',me:d.me===-1?-1:1,flip:!!d.flip,duo:[0,1].map(i=>d.duo?.[i] in AI?d.duo[i]:['mid','hard'][i]),paused:!!d.paused,seat:d.seat&3,view:d.view&3,quad:[0,1,2,3].map(i=>d.quad?.[i] in AI?d.quad[i]:i%2?'hard':'mid'),v:7}}
+ const all=S.moves;replay(all);
+ if(S.moves.length<all.length&&d.v===3){S.rules.gentle=false;replay(all)} // 판 중간에 체크 금지를 껐던 저장본
+ sync()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start();
+}</script>
+</body>
+</html>
